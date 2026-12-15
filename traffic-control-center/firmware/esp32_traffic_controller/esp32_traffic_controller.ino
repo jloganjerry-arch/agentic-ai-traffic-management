@@ -1,14 +1,15 @@
 /*
  * Autonomous Multi-Agent Intelligent Traffic Control System
- * ESP32 Hardware Firmware (Production Release - 2-Phase Paired & 4-Phase Isolated Support)
- * 
- * Hardware Board: ESP32 Dev Module
+ * ESP32 Hardware Firmware (Stage 3 Synchronized Release - 6-Phase SUMO Sync + Watchdog + Correlated ACK)
+ *
+ * Hardware Board: ESP32 Dev Module (12 LEDs: R/Y/G x 4 Approaches)
  * Protocol: MQTT over WiFi (PubSubClient)
- * Target Topics:
- *   - Subscribe: traffic/signals/control, traffic/signal, traffic/signals/SIG-+
- *   - Publish:   traffic/esp32/ack, traffic/system/heartbeat, traffic/signals/status
- * 
- * Verified GPIO Pin Mapping:
+ * Unified Stage 3 Topics:
+ *   - Subscribe: traffic/signals/control (single authoritative command channel, QoS 1)
+ *   - Publish:   traffic/esp32/ack (correlated command_id ACK + digitalRead GPIO verification)
+ *                traffic/system/heartbeat (2s periodic heartbeat + MQTT LWT offline notification)
+ *
+ * Verified 12-Pin GPIO Mapping:
  *   North Approach : RED Pin 25 | YELLOW Pin 26 | GREEN Pin 27
  *   South Approach : RED Pin 32 | YELLOW Pin 33 | GREEN Pin 14
  *   East Approach  : RED Pin 13 | YELLOW Pin 23 | GREEN Pin 22
@@ -24,51 +25,59 @@
 const char* WIFI_SSID     = "LOGAN JERRY";
 const char* WIFI_PASSWORD = "loganjerry";
 
-// Your Laptop's local IP address running Mosquitto
-const char* MQTT_BROKER   = "10.55.105.115"; 
+// Laptop local IP running Mosquitto broker on port 1883
+const char* MQTT_BROKER   = "10.208.31.115";
 const int   MQTT_PORT     = 1883;
+const char* DEVICE_ID     = "ESP32-J1-Master";
 
-// Topics
+// Authoritative Unified Topics (Stage 3)
 const char* TOPIC_CONTROL   = "traffic/signals/control";
-const char* TOPIC_SIGNAL    = "traffic/signal";
-const char* TOPIC_STATUS    = "traffic/signals/status";
 const char* TOPIC_HEARTBEAT = "traffic/system/heartbeat";
 const char* TOPIC_ACK       = "traffic/esp32/ack";
+const char* LWT_OFFLINE_MSG = "{\"device_id\":\"ESP32-J1-Master\",\"status\":\"OFFLINE\",\"reason\":\"LWT_DISCONNECT\"}";
+
+// Communication-Loss Watchdog & Keepalive Constants
+const unsigned long HEARTBEAT_INTERVAL_MS    = 2000UL;
+const unsigned long WATCHDOG_TIMEOUT_MS      = 15000UL;
+const unsigned long WATCHDOG_YELLOW_MS       = 3000UL;
+const unsigned long RECONNECT_INTERVAL_MS    = 3000UL;
 
 // ============================================================================
-// Verified GPIO Pin Assignments
+// Verified 12-Pin GPIO Assignments
 // ============================================================================
-// North Approach
 const int PIN_NORTH_RED    = 25;
 const int PIN_NORTH_YELLOW = 26;
 const int PIN_NORTH_GREEN  = 27;
 
-// South Approach
 const int PIN_SOUTH_RED    = 32;
 const int PIN_SOUTH_YELLOW = 33;
 const int PIN_SOUTH_GREEN  = 14;
 
-// East Approach
 const int PIN_EAST_RED     = 13;
 const int PIN_EAST_YELLOW  = 23;
 const int PIN_EAST_GREEN   = 22;
 
-// West Approach
 const int PIN_WEST_RED     = 21;
 const int PIN_WEST_YELLOW  = 19;
 const int PIN_WEST_GREEN   = 18;
 
-// Global Instances & Timers
+// Global State & Timers
 WiFiClient espClient;
 PubSubClient client(espClient);
-unsigned long lastHeartbeat = 0;
-String currentDecisionId = "DEC-INIT-001";
 
-enum SignalPhase { 
-  PHASE_NS_GREEN, 
-  PHASE_NS_YELLOW, 
-  PHASE_EW_GREEN, 
-  PHASE_EW_YELLOW, 
+unsigned long lastHeartbeatMs      = 0;
+unsigned long lastReconnectTryMs   = 0;
+unsigned long lastWiFiAttemptMs    = 0;
+unsigned long lastValidCommandMs   = 0;
+unsigned long watchdogYellowStart  = 0;
+bool          hasReceivedCommand   = false;
+String        lastProcessedCmdId   = "";
+
+enum SignalPhase {
+  PHASE_NS_GREEN,
+  PHASE_NS_YELLOW,
+  PHASE_EW_GREEN,
+  PHASE_EW_YELLOW,
   PHASE_NORTH_GREEN,
   PHASE_NORTH_YELLOW,
   PHASE_EAST_GREEN,
@@ -77,12 +86,47 @@ enum SignalPhase {
   PHASE_SOUTH_YELLOW,
   PHASE_WEST_GREEN,
   PHASE_WEST_YELLOW,
-  PHASE_ALL_RED 
+  PHASE_ALL_RED
 };
 
-SignalPhase currentPhase = PHASE_NS_GREEN;
+enum WatchdogState {
+  WD_NORMAL,
+  WD_FAILSAFE_YELLOW,
+  WD_FAILSAFE_ALL_RED
+};
 
-// Independent Approach Actuation Helpers
+SignalPhase   currentPhase  = PHASE_ALL_RED;
+WatchdogState watchdogState = WD_NORMAL;
+
+const char* phaseToString(SignalPhase p) {
+  switch (p) {
+    case PHASE_NS_GREEN:     return "NS_GREEN";
+    case PHASE_NS_YELLOW:    return "NS_YELLOW";
+    case PHASE_EW_GREEN:     return "EW_GREEN";
+    case PHASE_EW_YELLOW:    return "EW_YELLOW";
+    case PHASE_NORTH_GREEN:  return "NORTH_GREEN";
+    case PHASE_NORTH_YELLOW: return "NORTH_YELLOW";
+    case PHASE_EAST_GREEN:   return "EAST_GREEN";
+    case PHASE_EAST_YELLOW:  return "EAST_YELLOW";
+    case PHASE_SOUTH_GREEN:  return "SOUTH_GREEN";
+    case PHASE_SOUTH_YELLOW: return "SOUTH_YELLOW";
+    case PHASE_WEST_GREEN:   return "WEST_GREEN";
+    case PHASE_WEST_YELLOW:  return "WEST_YELLOW";
+    default:                 return "ALL_RED";
+  }
+}
+
+const char* watchdogToString(WatchdogState w) {
+  switch (w) {
+    case WD_FAILSAFE_YELLOW:  return "FAILSAFE_YELLOW";
+    case WD_FAILSAFE_ALL_RED: return "FAILSAFE_ALL_RED";
+    default:                  return "NORMAL";
+  }
+}
+
+// ============================================================================
+// Low-Level GPIO Actuation & Verification Helpers
+// ============================================================================
 void setNorth(bool green, bool yellow, bool red) {
   digitalWrite(PIN_NORTH_GREEN,  green  ? HIGH : LOW);
   digitalWrite(PIN_NORTH_YELLOW, yellow ? HIGH : LOW);
@@ -113,10 +157,9 @@ void setAllRed() {
   setEast(false, false, true);
   setWest(false, false, true);
   currentPhase = PHASE_ALL_RED;
-  Serial.println("[SIGNAL] Set ALL RED clearance (Authoritative)");
+  Serial.println("[SIGNAL] ALL_RED engaged across all 4 approaches");
 }
 
-// 2-Phase Paired Corridors Helpers
 void setNorthSouthPhase(bool green, bool yellow, bool red) {
   setNorth(green, yellow, red);
   setSouth(green, yellow, red);
@@ -129,6 +172,55 @@ void setEastWestPhase(bool green, bool yellow, bool red) {
   setWest(green, yellow, red);
   setNorth(false, false, true);
   setSouth(false, false, true);
+}
+
+bool checkSingleApproachIntegrity(int pinG, int pinY, int pinR) {
+  int g = digitalRead(pinG) == HIGH ? 1 : 0;
+  int y = digitalRead(pinY) == HIGH ? 1 : 0;
+  int r = digitalRead(pinR) == HIGH ? 1 : 0;
+  return (g + y + r) == 1;
+}
+
+// Reads all 12 output GPIO pins to verify physical pin state & mutual exclusion
+bool verifyAndEnforceGpioFailsafe() {
+  bool nsGreenActive = (digitalRead(PIN_NORTH_GREEN) == HIGH || digitalRead(PIN_SOUTH_GREEN) == HIGH);
+  bool ewGreenActive = (digitalRead(PIN_EAST_GREEN) == HIGH || digitalRead(PIN_WEST_GREEN) == HIGH);
+
+  bool singleOk = checkSingleApproachIntegrity(PIN_NORTH_GREEN, PIN_NORTH_YELLOW, PIN_NORTH_RED) &&
+                  checkSingleApproachIntegrity(PIN_SOUTH_GREEN, PIN_SOUTH_YELLOW, PIN_SOUTH_RED) &&
+                  checkSingleApproachIntegrity(PIN_EAST_GREEN,  PIN_EAST_YELLOW,  PIN_EAST_RED)  &&
+                  checkSingleApproachIntegrity(PIN_WEST_GREEN,  PIN_WEST_YELLOW,  PIN_WEST_RED);
+
+  if ((nsGreenActive && ewGreenActive) || !singleOk) {
+    setAllRed();
+    Serial.println("[HARDWARE FAILSAFE] Invalid or conflicting GPIO output state detected! Tripped to ALL_RED.");
+    return false;
+  }
+  return true;
+}
+
+String buildGpioJson() {
+  char buf[256];
+  snprintf(
+    buf, sizeof(buf),
+    "{\"north\":{\"green\":%d,\"yellow\":%d,\"red\":%d},"
+    "\"south\":{\"green\":%d,\"yellow\":%d,\"red\":%d},"
+    "\"east\":{\"green\":%d,\"yellow\":%d,\"red\":%d},"
+    "\"west\":{\"green\":%d,\"yellow\":%d,\"red\":%d}}",
+    digitalRead(PIN_NORTH_GREEN) == HIGH ? 1 : 0,
+    digitalRead(PIN_NORTH_YELLOW) == HIGH ? 1 : 0,
+    digitalRead(PIN_NORTH_RED) == HIGH ? 1 : 0,
+    digitalRead(PIN_SOUTH_GREEN) == HIGH ? 1 : 0,
+    digitalRead(PIN_SOUTH_YELLOW) == HIGH ? 1 : 0,
+    digitalRead(PIN_SOUTH_RED) == HIGH ? 1 : 0,
+    digitalRead(PIN_EAST_GREEN) == HIGH ? 1 : 0,
+    digitalRead(PIN_EAST_YELLOW) == HIGH ? 1 : 0,
+    digitalRead(PIN_EAST_RED) == HIGH ? 1 : 0,
+    digitalRead(PIN_WEST_GREEN) == HIGH ? 1 : 0,
+    digitalRead(PIN_WEST_YELLOW) == HIGH ? 1 : 0,
+    digitalRead(PIN_WEST_RED) == HIGH ? 1 : 0
+  );
+  return String(buf);
 }
 
 void setupPins() {
@@ -148,20 +240,9 @@ void setupPins() {
   pinMode(PIN_WEST_YELLOW, OUTPUT);
   pinMode(PIN_WEST_GREEN, OUTPUT);
 
-  // Initialize with Safe Default Phase: North/South Green, East/West Red
-  setNorthSouthPhase(true, false, false);
-  Serial.println("[HARDWARE] Pins initialized: NS GREEN, EW RED");
-}
-
-void enforceHardwareFailsafe() {
-  // Critical Mutual Exclusion Failsafe:
-  // North/South and East/West must NEVER be green simultaneously
-  bool nsGreenActive = (digitalRead(PIN_NORTH_GREEN) == HIGH || digitalRead(PIN_SOUTH_GREEN) == HIGH);
-  bool ewGreenActive = (digitalRead(PIN_EAST_GREEN) == HIGH || digitalRead(PIN_WEST_GREEN) == HIGH);
-  if (nsGreenActive && ewGreenActive) {
-    setAllRed();
-    Serial.println("[HARDWARE FAILSAFE ALERT] Conflicting NS vs EW GREEN detected! Tripped to ALL RED!");
-  }
+  // Boot into safe ALL_RED until authoritative MQTT control frame arrives
+  setAllRed();
+  Serial.println("[HARDWARE] 12 GPIOs initialized safely to ALL_RED");
 }
 
 void applyApproachState(const char* dir, String st) {
@@ -169,7 +250,7 @@ void applyApproachState(const char* dir, String st) {
   st.toUpperCase();
   bool g = (st == "GREEN");
   bool y = (st == "YELLOW");
-  bool r = (!g && !y); // Default to RED if not Green/Yellow
+  bool r = (!g && !y);
 
   if (strcmp(dir, "North") == 0) setNorth(g, y, r);
   else if (strcmp(dir, "South") == 0) setSouth(g, y, r);
@@ -177,255 +258,264 @@ void applyApproachState(const char* dir, String st) {
   else if (strcmp(dir, "West") == 0) setWest(g, y, r);
 }
 
-void applyFullSync(String nSt, String sSt, String eSt, String wSt) {
-  applyApproachState("North", nSt);
-  applyApproachState("South", sSt);
-  applyApproachState("East", eSt);
-  applyApproachState("West", wSt);
-  enforceHardwareFailsafe();
-  Serial.println("[SIGNAL SYNC] Applied full junction approach state sync");
+void updatePhaseEnumFromStates(const String& nSt, const String& sSt, const String& eSt, const String& wSt, const String& phaseVal) {
+  String p = phaseVal;
+  p.trim();
+  p.toUpperCase();
+  if (p == "NS_GREEN") { currentPhase = PHASE_NS_GREEN; return; }
+  if (p == "NS_YELLOW") { currentPhase = PHASE_NS_YELLOW; return; }
+  if (p == "EW_GREEN" || p == "WE_GREEN") { currentPhase = PHASE_EW_GREEN; return; }
+  if (p == "EW_YELLOW" || p == "WE_YELLOW") { currentPhase = PHASE_EW_YELLOW; return; }
+  if (p == "ALL_RED") { currentPhase = PHASE_ALL_RED; return; }
+
+  if (nSt == "GREEN" && sSt == "GREEN") currentPhase = PHASE_NS_GREEN;
+  else if (nSt == "YELLOW" && sSt == "YELLOW") currentPhase = PHASE_NS_YELLOW;
+  else if (eSt == "GREEN" && wSt == "GREEN") currentPhase = PHASE_EW_GREEN;
+  else if (eSt == "YELLOW" && wSt == "YELLOW") currentPhase = PHASE_EW_YELLOW;
+  else currentPhase = PHASE_ALL_RED;
 }
 
-void applySignalStateTransition(String cmd, int durationSec) {
+bool applySignalStateTransition(String cmd) {
   cmd.trim();
   cmd.toUpperCase();
-  Serial.print("[SIGNAL TRANSITION] Command: ");
-  Serial.print(cmd);
-  Serial.print(" | Duration: ");
-  Serial.println(durationSec);
 
-  // --- 4-Phase Isolated (One-by-One) Mode ---
-  if (cmd == "NORTH_GREEN" || cmd == "NORTH GREEN") {
-    setNorth(true, false, false);
-    setSouth(false, false, true);
-    setEast(false, false, true);
-    setWest(false, false, true);
-    currentPhase = PHASE_NORTH_GREEN;
-    Serial.println("[SIGNAL 4-PHASE] NORTH -> GREEN (Others RED)");
-  } else if (cmd == "NORTH_YELLOW" || cmd == "NORTH YELLOW") {
-    setNorth(false, true, false);
-    setSouth(false, false, true);
-    setEast(false, false, true);
-    setWest(false, false, true);
-    currentPhase = PHASE_NORTH_YELLOW;
-    Serial.println("[SIGNAL 4-PHASE] NORTH -> YELLOW (Others RED)");
-  } else if (cmd == "EAST_GREEN" || cmd == "EAST GREEN") {
-    setNorth(false, false, true);
-    setSouth(false, false, true);
-    setEast(true, false, false);
-    setWest(false, false, true);
-    currentPhase = PHASE_EAST_GREEN;
-    Serial.println("[SIGNAL 4-PHASE] EAST -> GREEN (Others RED)");
-  } else if (cmd == "EAST_YELLOW" || cmd == "EAST YELLOW") {
-    setNorth(false, false, true);
-    setSouth(false, false, true);
-    setEast(false, true, false);
-    setWest(false, false, true);
-    currentPhase = PHASE_EAST_YELLOW;
-    Serial.println("[SIGNAL 4-PHASE] EAST -> YELLOW (Others RED)");
-  } else if (cmd == "SOUTH_GREEN" || cmd == "SOUTH GREEN") {
-    setNorth(false, false, true);
-    setSouth(true, false, false);
-    setEast(false, false, true);
-    setWest(false, false, true);
-    currentPhase = PHASE_SOUTH_GREEN;
-    Serial.println("[SIGNAL 4-PHASE] SOUTH -> GREEN (Others RED)");
-  } else if (cmd == "SOUTH_YELLOW" || cmd == "SOUTH YELLOW") {
-    setNorth(false, false, true);
-    setSouth(false, true, false);
-    setEast(false, false, true);
-    setWest(false, false, true);
-    currentPhase = PHASE_SOUTH_YELLOW;
-    Serial.println("[SIGNAL 4-PHASE] SOUTH -> YELLOW (Others RED)");
-  } else if (cmd == "WEST_GREEN" || cmd == "WEST GREEN") {
-    setNorth(false, false, true);
-    setSouth(false, false, true);
-    setEast(false, false, true);
-    setWest(true, false, false);
-    currentPhase = PHASE_WEST_GREEN;
-    Serial.println("[SIGNAL 4-PHASE] WEST -> GREEN (Others RED)");
-  } else if (cmd == "WEST_YELLOW" || cmd == "WEST YELLOW") {
-    setNorth(false, false, true);
-    setSouth(false, false, true);
-    setEast(false, false, true);
-    setWest(false, true, false);
-    currentPhase = PHASE_WEST_YELLOW;
-    Serial.println("[SIGNAL 4-PHASE] WEST -> YELLOW (Others RED)");
-  }
-  // --- 2-Phase Paired Corridors Mode ---
-  else if (cmd == "NS_GREEN" || cmd == "NS GREEN") {
+  if (cmd == "NS_GREEN" || cmd == "NS GREEN") {
     setNorthSouthPhase(true, false, false);
     currentPhase = PHASE_NS_GREEN;
-    Serial.println("[SIGNAL 2-PHASE] NS -> GREEN activated (Authoritative)");
   } else if (cmd == "NS_YELLOW" || cmd == "NS YELLOW") {
     setNorthSouthPhase(false, true, false);
     currentPhase = PHASE_NS_YELLOW;
-    Serial.println("[SIGNAL 2-PHASE] NS -> YELLOW activated (Authoritative)");
   } else if (cmd == "EW_GREEN" || cmd == "EW GREEN" || cmd == "WE_GREEN" || cmd == "WE GREEN") {
     setEastWestPhase(true, false, false);
     currentPhase = PHASE_EW_GREEN;
-    Serial.println("[SIGNAL 2-PHASE] EW -> GREEN activated (Authoritative)");
   } else if (cmd == "EW_YELLOW" || cmd == "EW YELLOW" || cmd == "WE_YELLOW" || cmd == "WE YELLOW") {
     setEastWestPhase(false, true, false);
     currentPhase = PHASE_EW_YELLOW;
-    Serial.println("[SIGNAL 2-PHASE] EW -> YELLOW activated (Authoritative)");
   } else if (cmd == "ALL_RED" || cmd == "ALL RED") {
     setAllRed();
-  } else if (cmd.indexOf("NORTH") >= 0 || cmd.indexOf("SOUTH") >= 0) {
-    setNorthSouthPhase(true, false, false);
-  } else if (cmd.indexOf("EAST") >= 0 || cmd.indexOf("WEST") >= 0) {
-    setEastWestPhase(true, false, false);
+  } else if (cmd == "NORTH_GREEN") {
+    setNorth(true, false, false); setSouth(false, false, true); setEast(false, false, true); setWest(false, false, true);
+    currentPhase = PHASE_NORTH_GREEN;
+  } else if (cmd == "NORTH_YELLOW") {
+    setNorth(false, true, false); setSouth(false, false, true); setEast(false, false, true); setWest(false, false, true);
+    currentPhase = PHASE_NORTH_YELLOW;
+  } else if (cmd == "EAST_GREEN") {
+    setNorth(false, false, true); setSouth(false, false, true); setEast(true, false, false); setWest(false, false, true);
+    currentPhase = PHASE_EAST_GREEN;
+  } else if (cmd == "EAST_YELLOW") {
+    setNorth(false, false, true); setSouth(false, false, true); setEast(false, true, false); setWest(false, false, true);
+    currentPhase = PHASE_EAST_YELLOW;
+  } else if (cmd == "SOUTH_GREEN") {
+    setNorth(false, false, true); setSouth(true, false, false); setEast(false, false, true); setWest(false, false, true);
+    currentPhase = PHASE_SOUTH_GREEN;
+  } else if (cmd == "SOUTH_YELLOW") {
+    setNorth(false, false, true); setSouth(false, true, false); setEast(false, false, true); setWest(false, false, true);
+    currentPhase = PHASE_SOUTH_YELLOW;
+  } else if (cmd == "WEST_GREEN") {
+    setNorth(false, false, true); setSouth(false, false, true); setEast(false, false, true); setWest(true, false, false);
+    currentPhase = PHASE_WEST_GREEN;
+  } else if (cmd == "WEST_YELLOW") {
+    setNorth(false, false, true); setSouth(false, false, true); setEast(false, false, true); setWest(false, true, false);
+    currentPhase = PHASE_WEST_YELLOW;
   } else {
-    Serial.print("[SIGNAL] Unrecognized command: ");
-    Serial.println(cmd);
+    setAllRed();
+    return false;
   }
 
-  enforceHardwareFailsafe();
+  return verifyAndEnforceGpioFailsafe();
 }
 
-void sendAcknowledgement(String decisionId, String targetDir, int greenSec) {
-  char ackBuffer[256];
-  snprintf(ackBuffer, sizeof(ackBuffer),
-    "{\"decision_id\":\"%s\",\"status\":\"EXECUTED\",\"applied_signal\":\"%s\",\"applied_green_time\":%d,\"uptime_ms\":%lu,\"latency_ms\":12}",
-    decisionId.c_str(), targetDir.c_str(), greenSec, millis()
+void sendAcknowledgement(const String& commandId, const String& decisionId, int durationSec, bool gpioOk) {
+  if (!client.connected()) return;
+
+  String gpioJson = buildGpioJson();
+  char ackBuffer[640];
+  snprintf(
+    ackBuffer, sizeof(ackBuffer),
+    "{\"event\":\"COMMAND_ACK\",\"command_id\":\"%s\",\"decision_id\":\"%s\","
+    "\"status\":\"%s\",\"applied_phase\":\"%s\",\"applied_green_time\":%d,"
+    "\"gpio_verified\":%s,\"gpio_states\":%s,\"watchdog_state\":\"%s\",\"uptime_ms\":%lu}",
+    commandId.c_str(),
+    decisionId.c_str(),
+    gpioOk ? "EXECUTED" : "FAILSAFE_TRIPPED",
+    phaseToString(currentPhase),
+    durationSec,
+    gpioOk ? "true" : "false",
+    gpioJson.c_str(),
+    watchdogToString(watchdogState),
+    millis()
   );
   client.publish(TOPIC_ACK, ackBuffer);
-  Serial.print("[MQTT ACK] Dispatched confirmation for: ");
-  Serial.println(decisionId);
+  Serial.print("[MQTT ACK] Sent correlated ACK for command_id=");
+  Serial.println(commandId);
 }
 
-// Simple JSON extraction helper without external libraries
-String extractJsonValue(String json, String key) {
+// JSON field parser without external dependencies
+String extractJsonValue(const String& json, const String& key) {
   int keyIndex = json.indexOf("\"" + key + "\"");
   if (keyIndex == -1) return "";
-  
+
   int colonIndex = json.indexOf(":", keyIndex);
   if (colonIndex == -1) return "";
-  
+
   int valStart = colonIndex + 1;
-  while (valStart < json.length() && (json[valStart] == ' ' || json[valStart] == '\"')) {
+  while (valStart < (int)json.length() && (json[valStart] == ' ' || json[valStart] == '\"')) {
     valStart++;
   }
-  
+
   int valEnd = valStart;
-  while (valEnd < json.length() && json[valEnd] != '\"' && json[valEnd] != ',' && json[valEnd] != '}') {
+  while (valEnd < (int)json.length() && json[valEnd] != '\"' && json[valEnd] != ',' && json[valEnd] != '}') {
     valEnd++;
   }
-  
+
   return json.substring(valStart, valEnd);
 }
 
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
-  char message[512];
+  char message[768];
   if (length >= sizeof(message)) length = sizeof(message) - 1;
   memcpy(message, payload, length);
   message[length] = '\0';
 
-  Serial.print("[MQTT RECEIVED] Topic [");
-  Serial.print(topic);
-  Serial.print("]: ");
-  Serial.println(message);
-
   String rawMsg = String(message);
   rawMsg.trim();
+  if (!rawMsg.startsWith("{")) {
+    Serial.println("[MQTT IGNORE] Non-JSON message ignored on authoritative control topic.");
+    return;
+  }
 
-  // If JSON received
-  if (rawMsg.startsWith("{")) {
-    String decisionId = extractJsonValue(rawMsg, "decision_id");
-    if (decisionId == "") decisionId = "DEC-LIVE-001";
+  String commandId  = extractJsonValue(rawMsg, "command_id");
+  String decisionId = extractJsonValue(rawMsg, "decision_id");
+  if (commandId == "") commandId = "CMD-MISSING";
+  if (decisionId == "") decisionId = "DEC-UNKNOWN";
 
-    String northVal = extractJsonValue(rawMsg, "north");
-    String southVal = extractJsonValue(rawMsg, "south");
-    String eastVal  = extractJsonValue(rawMsg, "east");
-    String westVal  = extractJsonValue(rawMsg, "west");
-    String phaseVal = extractJsonValue(rawMsg, "phase");
-    String stateVal = extractJsonValue(rawMsg, "state");
-    String durStr   = extractJsonValue(rawMsg, "duration_sec");
-    if (durStr == "") durStr = extractJsonValue(rawMsg, "duration_seconds");
-    int durationSec = durStr != "" ? durStr.toInt() : 30;
+  // Refresh communication watchdog timer upon valid control message
+  lastValidCommandMs = millis();
+  hasReceivedCommand = true;
+  watchdogState      = WD_NORMAL;
 
-    // Direct approach mapping if all 4 are present in JSON
+  // Deduplicate exact repeat command_id delivery while still acknowledging cleanly
+  bool isDuplicate = (commandId == lastProcessedCmdId && commandId != "CMD-MISSING");
+  lastProcessedCmdId = commandId;
+
+  String northVal = extractJsonValue(rawMsg, "north");
+  String southVal = extractJsonValue(rawMsg, "south");
+  String eastVal  = extractJsonValue(rawMsg, "east");
+  String westVal  = extractJsonValue(rawMsg, "west");
+  String phaseVal = extractJsonValue(rawMsg, "phase");
+  String durStr   = extractJsonValue(rawMsg, "duration_sec");
+  if (durStr == "") durStr = extractJsonValue(rawMsg, "duration_seconds");
+  int durationSec = durStr != "" ? durStr.toInt() : 30;
+
+  bool gpioOk = false;
+  if (!isDuplicate) {
     if (northVal != "" && southVal != "" && eastVal != "" && westVal != "") {
-      applyFullSync(northVal, southVal, eastVal, westVal);
-      sendAcknowledgement(decisionId, phaseVal != "" ? phaseVal : "FULL_SYNC", durationSec);
-    } else {
-      String cmdToApply = "";
-      if (phaseVal != "") {
-        cmdToApply = phaseVal;
-      } else if (stateVal != "") {
-        cmdToApply = stateVal;
-      } else {
-        cmdToApply = extractJsonValue(rawMsg, "target_approach");
-      }
-      applySignalStateTransition(cmdToApply, durationSec);
-      sendAcknowledgement(decisionId, cmdToApply, durationSec);
+      applyApproachState("North", northVal);
+      applyApproachState("South", southVal);
+      applyApproachState("East",  eastVal);
+      applyApproachState("West",  westVal);
+      updatePhaseEnumFromStates(northVal, southVal, eastVal, westVal, phaseVal);
+      gpioOk = verifyAndEnforceGpioFailsafe();
+    } else if (phaseVal != "") {
+      gpioOk = applySignalStateTransition(phaseVal);
     }
   } else {
-    // Plain string command (e.g. NS_GREEN, NORTH_GREEN, EW_GREEN, etc.)
-    applySignalStateTransition(rawMsg, 30);
-    sendAcknowledgement("DEC-RAW-CMD", rawMsg, 30);
+    gpioOk = verifyAndEnforceGpioFailsafe();
+  }
+
+  sendAcknowledgement(commandId, decisionId, durationSec, gpioOk);
+}
+
+// ============================================================================
+// Non-Blocking Watchdog & Connectivity Managers
+// ============================================================================
+void updateCommunicationWatchdog() {
+  if (!hasReceivedCommand) {
+    return; // Safe ALL_RED holds since boot until first valid control command
+  }
+
+  unsigned long now = millis();
+  unsigned long silenceMs = now - lastValidCommandMs;
+
+  if (watchdogState == WD_NORMAL && silenceMs > WATCHDOG_TIMEOUT_MS) {
+    // Communication lost: transition any active GREEN through mandatory 3s YELLOW first
+    if (currentPhase == PHASE_NS_GREEN) {
+      setNorthSouthPhase(false, true, false);
+      currentPhase = PHASE_NS_YELLOW;
+      watchdogState = WD_FAILSAFE_YELLOW;
+      watchdogYellowStart = now;
+      Serial.println("[WATCHDOG] MQTT timeout! Transitioning NS_GREEN -> 3s NS_YELLOW -> ALL_RED.");
+    } else if (currentPhase == PHASE_EW_GREEN) {
+      setEastWestPhase(false, true, false);
+      currentPhase = PHASE_EW_YELLOW;
+      watchdogState = WD_FAILSAFE_YELLOW;
+      watchdogYellowStart = now;
+      Serial.println("[WATCHDOG] MQTT timeout! Transitioning EW_GREEN -> 3s EW_YELLOW -> ALL_RED.");
+    } else if (currentPhase == PHASE_NS_YELLOW || currentPhase == PHASE_EW_YELLOW) {
+      watchdogState = WD_FAILSAFE_YELLOW;
+      watchdogYellowStart = now;
+      Serial.println("[WATCHDOG] MQTT timeout during YELLOW! Finishing clearance -> ALL_RED.");
+    } else {
+      setAllRed();
+      watchdogState = WD_FAILSAFE_ALL_RED;
+      Serial.println("[WATCHDOG] MQTT timeout! Latched ALL_RED failsafe.");
+    }
+    verifyAndEnforceGpioFailsafe();
+  } else if (watchdogState == WD_FAILSAFE_YELLOW && (now - watchdogYellowStart >= WATCHDOG_YELLOW_MS)) {
+    setAllRed();
+    watchdogState = WD_FAILSAFE_ALL_RED;
+    Serial.println("[WATCHDOG] Yellow clearance finished -> Latched safe ALL_RED failsafe.");
   }
 }
 
-void connectWiFi() {
+void ensureWiFiNonBlocking() {
   if (WiFi.status() == WL_CONNECTED) return;
 
-  Serial.print("[WIFI] Connecting to ");
-  Serial.println(WIFI_SSID);
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  
-  int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 30) {
-    delay(500);
-    Serial.print(".");
-    attempts++;
-  }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\n[WIFI] Connected successfully!");
-    Serial.print("[WIFI] ESP32 IP Address: ");
-    Serial.println(WiFi.localIP());
-  } else {
-    Serial.println("\n[WIFI] Connection failed. Check SSID/Password.");
+  unsigned long now = millis();
+  if (now - lastWiFiAttemptMs >= RECONNECT_INTERVAL_MS) {
+    lastWiFiAttemptMs = now;
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    Serial.println("[WIFI] Attempting non-blocking connection...");
   }
 }
 
-void connectMQTT() {
-  while (!client.connected()) {
-    String clientId = "ESP32-Traffic-Junction-";
-    clientId += String(random(0xffff), HEX);
+void ensureMQTTNonBlocking() {
+  if (WiFi.status() != WL_CONNECTED || client.connected()) return;
 
-    Serial.print("[MQTT] Connecting to broker: ");
-    Serial.print(MQTT_BROKER);
-    Serial.print("...");
+  unsigned long now = millis();
+  if (now - lastReconnectTryMs >= RECONNECT_INTERVAL_MS) {
+    lastReconnectTryMs = now;
+    String clientId = String(DEVICE_ID) + "-" + String(random(0xffff), HEX);
 
-    if (client.connect(clientId.c_str())) {
-      Serial.println(" CONNECTED ✅");
-      client.subscribe(TOPIC_CONTROL);
-      client.subscribe(TOPIC_SIGNAL);
-      client.subscribe("traffic/signals/SIG-N1");
-      client.subscribe("traffic/signals/SIG-S1");
-      client.subscribe("traffic/signals/SIG-E1");
-      client.subscribe("traffic/signals/SIG-W1");
-      Serial.println("[MQTT] Subscribed to control, signal, and SIG-N1..W1 topics");
+    // Connect with LWT offline notification on TOPIC_HEARTBEAT
+    if (client.connect(clientId.c_str(), nullptr, nullptr, TOPIC_HEARTBEAT, 1, false, LWT_OFFLINE_MSG)) {
+      Serial.println("[MQTT] Connected to Mosquitto with LWT. Subscribing to traffic/signals/control");
+      client.subscribe(TOPIC_CONTROL, 1);
     } else {
-      Serial.print(" FAILED, rc=");
-      Serial.print(client.state());
-      Serial.println(" Retrying in 2 seconds...");
-      delay(2000);
+      Serial.print("[MQTT] Connect failed rc=");
+      Serial.println(client.state());
     }
   }
 }
 
 void sendHeartbeat() {
+  if (!client.connected()) return;
   unsigned long now = millis();
-  if (now - lastHeartbeat >= 2000) { // 2-second heartbeat
-    lastHeartbeat = now;
-    char hbBuffer[128];
-    snprintf(hbBuffer, sizeof(hbBuffer),
-      "{\"device_id\":\"ESP32-J1-Master\",\"status\":\"ONLINE\",\"rssi\":%d,\"uptime_s\":%lu}",
-      WiFi.RSSI(), millis() / 1000
+  if (now - lastHeartbeatMs >= HEARTBEAT_INTERVAL_MS) {
+    lastHeartbeatMs = now;
+    String gpioJson = buildGpioJson();
+    char hbBuffer[512];
+    snprintf(
+      hbBuffer, sizeof(hbBuffer),
+      "{\"event\":\"HEARTBEAT\",\"device_id\":\"%s\",\"status\":\"ONLINE\","
+      "\"rssi\":%d,\"uptime_s\":%lu,\"current_phase\":\"%s\",\"watchdog_state\":\"%s\",\"gpio_states\":%s}",
+      DEVICE_ID,
+      WiFi.RSSI(),
+      now / 1000UL,
+      phaseToString(currentPhase),
+      watchdogToString(watchdogState),
+      gpioJson.c_str()
     );
     client.publish(TOPIC_HEARTBEAT, hbBuffer);
   }
@@ -433,24 +523,21 @@ void sendHeartbeat() {
 
 void setup() {
   Serial.begin(115200);
-  delay(1000);
-  Serial.println("\n=== Autonomous Traffic Control ESP32 Firmware Starting ===");
+  delay(250);
+  Serial.println("\n=== Autonomous Traffic Control ESP32 Firmware (Stage 3) Starting ===");
   setupPins();
-  connectWiFi();
-
   client.setServer(MQTT_BROKER, MQTT_PORT);
+  client.setBufferSize(1024);
   client.setCallback(mqttCallback);
-  connectMQTT();
+  ensureWiFiNonBlocking();
 }
 
 void loop() {
-  if (WiFi.status() != WL_CONNECTED) {
-    connectWiFi();
+  ensureWiFiNonBlocking();
+  ensureMQTTNonBlocking();
+  if (client.connected()) {
+    client.loop();
   }
-  if (!client.connected()) {
-    connectMQTT();
-  }
-
-  client.loop();
+  updateCommunicationWatchdog();
   sendHeartbeat();
 }

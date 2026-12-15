@@ -1,0 +1,20 @@
+{
+  "networks": {
+    "four_lane": {
+      "label": "Four-Lane Urban Intersection (2 Incoming + 2 Outgoing Vehicle Lanes/Approach + Sidewalks)",
+      "net_file": "networks/four_lane/indian_4way_4lane.net.xml",
+      "metadata_file": "networks/four_lane/indian_4way_4lane_metadata.json",
+      "vehicle_lanes_per_direction": 2,
+      "capacity_scale_factor": 1.0,
+      "default_sumocfg": "configs/four_lane_morning_peak.sumocfg"
+    },
+    "six_lane": {
+      "label": "Six-Lane Urban Arterial Intersection (3 Incoming + 3 Outgoing Vehicle Lanes/Approach + Sidewalks)",
+      "net_file": "networks/six_lane/indian_4way_6lane.net.xml",
+      "metadata_file": "networks/six_lane/indian_4way_6lane_metadata.json",
+      "vehicle_lanes_per_direction": 3,
+      "capacity_scale_factor": 1.40,
+      "default_sumocfg": "configs/six_lane_morning_peak.sumocfg"
+    }
+  }
+}

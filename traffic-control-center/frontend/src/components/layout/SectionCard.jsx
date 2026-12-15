@@ -1,25 +1,39 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { cardMotionVariants } from '../../theme/motion';
 
-export function SectionCard({ title, icon: Icon, children, className = '', action }) {
+export function SectionCard({
+  title,
+  subtitle,
+  icon: Icon,
+  action,
+  children,
+  className = '',
+  noPadding = false,
+}) {
   return (
-    <motion.div
-      variants={cardMotionVariants}
-      initial="hidden"
-      animate="visible"
-      className={`glass-panel rounded-xl p-5 border border-slate-800/80 shadow-xl relative overflow-hidden ${className}`}
+    <section
+      className={`bg-[#171E28] rounded-xl border border-[#273242] overflow-hidden ${className}`}
     >
-      <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800/60">
-        <div className="flex items-center space-x-2.5">
-          {Icon && <Icon className="w-4 h-4 text-cyan-400" />}
-          <h2 className="text-sm font-semibold tracking-wide text-slate-200 uppercase">
-            {title}
-          </h2>
+      {(title || action) && (
+        <div className="px-5 py-3.5 border-b border-[#273242] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {Icon && (
+              <div className="p-1.5 rounded-lg bg-[#1E2734] border border-[#273242] text-[#60A5FA] shrink-0">
+                <Icon className="w-4 h-4" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-[#F3F4F6] tracking-tight truncate">
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="text-sm text-[#9CA3AF] truncate">{subtitle}</p>
+              )}
+            </div>
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
         </div>
-        {action}
-      </div>
-      {children}
-    </motion.div>
+      )}
+      <div className={noPadding ? '' : 'p-5'}>{children}</div>
+    </section>
   );
 }

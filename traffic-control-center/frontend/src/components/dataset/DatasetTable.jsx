@@ -10,20 +10,20 @@ export function DatasetTable() {
 
   return (
     <SectionCard title="Dataset Telemetry Stream (dataset_v2.5)" icon={Database}>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded border border-[#263548]">
         <table className="w-full text-left text-xs font-mono">
-          <thead className="bg-slate-900/80 text-slate-400 border-b border-slate-800">
+          <thead className="bg-[#0F1720] text-[#94A3B8] border-b border-[#263548]">
             <tr>
               {columns.map((col, idx) => (
                 <th key={idx} className="px-4 py-2.5 uppercase font-medium">{col}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
+          <tbody className="divide-y divide-[#263548] bg-[#151F2D]">
             {rows.map((row, rIdx) => (
-              <tr key={rIdx} className="hover:bg-slate-800/30 transition">
+              <tr key={rIdx} className="hover:bg-[#192536] transition-colors">
                 {row.map((cell, cIdx) => (
-                  <td key={cIdx} className="px-4 py-2.5 text-slate-300">{cell}</td>
+                  <td key={cIdx} className="px-4 py-2.5 text-[#E5E7EB]">{cell}</td>
                 ))}
               </tr>
             ))}

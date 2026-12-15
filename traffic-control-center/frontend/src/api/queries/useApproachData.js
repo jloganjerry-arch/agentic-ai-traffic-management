@@ -9,6 +9,6 @@ export function useApproachData() {
       const res = await apiClient.get(ENDPOINTS.APPROACH);
       return res.data;
     },
-    refetchInterval: 3000,
+    refetchInterval: 1500,
   });
 }

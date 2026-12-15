@@ -1,0 +1,19 @@
+{
+  "batch_tag": "dryrun_webster",
+  "scenarios": [
+    "balanced",
+    "unequal",
+    "peak_surge"
+  ],
+  "seeds": [
+    101
+  ],
+  "controllers": [
+    "webster_fixed"
+  ],
+  "run_ids": [
+    "dryrun_webster__balanced__seed101__webster_fixed",
+    "dryrun_webster__unequal__seed101__webster_fixed",
+    "dryrun_webster__peak_surge__seed101__webster_fixed"
+  ]
+}

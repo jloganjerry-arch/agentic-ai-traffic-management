@@ -180,16 +180,16 @@ export function SignalGrid() {
     >
       <div className="space-y-4">
         {/* 1. Signal Sequencing Mode Switcher Controls */}
-        <div className="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3.5 backdrop-blur space-y-3">
+        <div className="bg-[#0F1720] border border-[#263548] rounded-xl p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center space-x-2">
-              <Zap className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold text-slate-200 uppercase tracking-wide">
+              <Zap className="w-4 h-4 text-[#22B8CF]" />
+              <span className="text-xs font-bold text-[#E5E7EB] uppercase tracking-wide">
                 Signal Sequencing Mode
               </span>
             </div>
-            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
-              Active Mode: <strong className="text-cyan-400 font-bold">{isOneByOne ? 'One-by-One (4-Phase Isolated)' : 'Paired Corridors (2-Phase)'}</strong>
+            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#151F2D] border border-[#263548] text-[#94A3B8]">
+              Active Mode: <strong className="text-[#22B8CF] font-bold">{isOneByOne ? 'One-by-One (4-Phase Isolated)' : 'Paired Corridors (2-Phase)'}</strong>
             </span>
           </div>
 
@@ -199,22 +199,22 @@ export function SignalGrid() {
             <button
               onClick={() => handleModeChange('paired_corridor')}
               disabled={isSwitching}
-              className={`relative px-3.5 py-2.5 rounded-xl border text-left transition-all ${
+              className={`relative px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
                 !isOneByOne
-                  ? 'bg-cyan-950/40 border-cyan-500/80 text-cyan-200 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                  : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                  ? 'bg-[#192536] border-[#22B8CF] text-[#E5E7EB]'
+                  : 'bg-[#151F2D] border-[#263548] text-[#94A3B8] hover:text-[#E5E7EB]'
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <ArrowRightLeft className={`w-4 h-4 ${!isOneByOne ? 'text-cyan-400' : 'text-slate-500'}`} />
+                  <ArrowRightLeft className={`w-4 h-4 ${!isOneByOne ? 'text-[#22B8CF]' : 'text-[#64748B]'}`} />
                   <span className="text-xs font-bold">Paired Corridors (2-Phase)</span>
                 </div>
-                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-slate-950 border border-slate-700 text-slate-300 font-bold">
+                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#0F1720] border border-[#263548] text-[#94A3B8] font-bold">
                   [N+S ⇄ E+W]
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400 mt-1 leading-tight">
+              <p className="text-[10px] text-[#94A3B8] mt-1 leading-tight">
                 Dual-ring synchronized green waves for maximum straight-line arterial throughput.
               </p>
             </button>
@@ -223,34 +223,30 @@ export function SignalGrid() {
             <button
               onClick={() => handleModeChange('one_by_one')}
               disabled={isSwitching}
-              className={`relative px-3.5 py-2.5 rounded-xl border text-left transition-all ${
+              className={`relative px-3.5 py-2.5 rounded-xl border text-left transition-colors ${
                 isOneByOne
-                  ? 'bg-emerald-950/40 border-emerald-500/80 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
-                  : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                  ? 'bg-[#192536] border-[#22C55E] text-[#E5E7EB]'
+                  : 'bg-[#151F2D] border-[#263548] text-[#94A3B8] hover:text-[#E5E7EB]'
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Split className={`w-4 h-4 ${isOneByOne ? 'text-emerald-400' : 'text-slate-500'}`} />
+                  <Split className={`w-4 h-4 ${isOneByOne ? 'text-[#22C55E]' : 'text-[#64748B]'}`} />
                   <span className="text-xs font-bold">One-by-One (4-Phase Isolated)</span>
                 </div>
-                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-slate-950 border border-emerald-800 text-emerald-300 font-bold">
+                <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#0F1720] border border-[#263548] text-[#22C55E] font-bold">
                   [N ➔ E ➔ S ➔ W]
                 </span>
               </div>
-              <p className="text-[10px] text-slate-400 mt-1 leading-tight">
+              <p className="text-[10px] text-[#94A3B8] mt-1 leading-tight">
                 Isolated single-approach green sequencing. Green road goes straight, left & right; other 3 wait.
               </p>
             </button>
           </div>
         </div>
 
-        {/* 2. GLIDE (Green Light Intelligent Dynamic Extension) Dynamic Timing Setup Controller */}
-        <div className={`border rounded-xl p-4 space-y-3.5 shadow-xl font-mono transition-all ${
-          isOneByOne 
-            ? 'bg-slate-950/90 border-emerald-500/30' 
-            : 'bg-slate-950/90 border-cyan-500/30'
-        }`}>
+        {/* 2. GLIDE Dynamic Timing Setup Controller */}
+        <div className="border border-[#263548] rounded-xl p-4 space-y-3.5 bg-[#0F1720] font-mono">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
             <div className="flex items-center space-x-2.5">
@@ -287,11 +283,11 @@ export function SignalGrid() {
                 onClick={handleToggleGlide}
                 className={`px-2.5 py-1 rounded text-[10px] font-bold border transition flex items-center space-x-1.5 ${
                   glideEnabled
-                    ? (isOneByOne ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]' : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]')
-                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                    ? (isOneByOne ? 'bg-[#152D20] text-[#22C55E] border-[#166534]' : 'bg-[#192536] text-[#22B8CF] border-[#263548]')
+                    : 'bg-[#0F1720] text-[#94A3B8] border-[#263548] hover:text-[#E5E7EB]'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${glideEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`}></span>
+                <span className={`w-1.5 h-1.5 rounded-full ${glideEnabled ? 'bg-[#22C55E]' : 'bg-[#64748B]'}`}></span>
                 <span>{glideEnabled ? '● ENABLED' : '○ FIXED'}</span>
               </button>
             </div>
@@ -313,12 +309,12 @@ export function SignalGrid() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {[
-                  { dir: 'North', label: 'North (N-Bound)', color: 'text-cyan-400', barColor: 'accent-cyan-400' },
-                  { dir: 'East',  label: 'East (E-Bound)',  color: 'text-emerald-400', barColor: 'accent-emerald-400' },
-                  { dir: 'South', label: 'South (S-Bound)', color: 'text-amber-400', barColor: 'accent-amber-400' },
-                  { dir: 'West',  label: 'West (W-Bound)',  color: 'text-purple-400', barColor: 'accent-purple-400' },
+                  { dir: 'North', label: 'North (N-Bound)', color: 'text-[#22B8CF]', barColor: 'accent-[#22B8CF]' },
+                  { dir: 'East',  label: 'East (E-Bound)',  color: 'text-[#22C55E]', barColor: 'accent-[#22C55E]' },
+                  { dir: 'South', label: 'South (S-Bound)', color: 'text-[#F59E0B]', barColor: 'accent-[#F59E0B]' },
+                  { dir: 'West',  label: 'West (W-Bound)',  color: 'text-[#E5E7EB]', barColor: 'accent-[#22B8CF]' },
                 ].map(({ dir, label, color, barColor }) => (
-                  <div key={dir} className="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/80 space-y-1.5">
+                  <div key={dir} className="bg-[#151F2D] p-2.5 rounded-lg border border-[#263548] space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className={`font-bold ${color}`}>{dir}</span>
                       <strong className="text-white text-xs">{approachDurations[dir] || 30}s</strong>
@@ -330,9 +326,9 @@ export function SignalGrid() {
                       step="1"
                       value={approachDurations[dir] || 30}
                       onChange={(e) => handleDurationSlider(dir, e.target.value)}
-                      className={`w-full h-1.5 bg-slate-800 rounded appearance-none cursor-pointer ${barColor}`}
+                      className={`w-full h-1.5 bg-[#0F1720] rounded appearance-none cursor-pointer ${barColor}`}
                     />
-                    <div className="flex justify-between text-[9px] text-slate-500">
+                    <div className="flex justify-between text-[9px] text-[#64748B]">
                       <span>15s min</span>
                       <span>65s max</span>
                     </div>

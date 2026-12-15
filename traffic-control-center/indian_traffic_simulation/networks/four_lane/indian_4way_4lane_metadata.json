@@ -1,0 +1,174 @@
+{
+  "network_file": "C:\\Traffic Project\\traffic-control-center\\indian_traffic_simulation\\networks\\four_lane\\indian_4way_4lane.net.xml",
+  "lane_counts": {
+    "N_in": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "N_out": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "S_in": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "S_out": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "E_in": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "E_out": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "W_in": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    },
+    "W_out": {
+      "vehicle_lanes": 2,
+      "sidewalks": 1
+    }
+  },
+  "crossings_count": 4,
+  "tls_program_id": "0",
+  "phase_count": 6,
+  "ns_link_indices": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    10,
+    11
+  ],
+  "ew_link_indices": [
+    4,
+    5,
+    6,
+    7,
+    12,
+    13,
+    14,
+    15
+  ],
+  "netconvert_warnings": "",
+  "tls_metadata": {
+    "n_links": 20,
+    "phases": {
+      "NS_GREEN": "gGGgrrrrgGGgrrrrrGrG",
+      "NS_YELLOW": "yyyyrrrryyyyrrrrrrrr",
+      "ALL_RED_NS_TO_EW": "rrrrrrrrrrrrrrrrrrrr",
+      "EW_GREEN": "rrrrgGGgrrrrgGGgGrGr",
+      "EW_YELLOW": "rrrryyyyrrrryyyyrrrr",
+      "ALL_RED_EW_TO_NS": "rrrrrrrrrrrrrrrrrrrr"
+    },
+    "link_map": {
+      "0": {
+        "from": "S_in",
+        "to": "W_out",
+        "dir": "l"
+      },
+      "1": {
+        "from": "S_in",
+        "to": "N_out",
+        "dir": "s"
+      },
+      "2": {
+        "from": "S_in",
+        "to": "N_out",
+        "dir": "s"
+      },
+      "3": {
+        "from": "S_in",
+        "to": "E_out",
+        "dir": "r"
+      },
+      "4": {
+        "from": "E_in",
+        "to": "S_out",
+        "dir": "l"
+      },
+      "5": {
+        "from": "E_in",
+        "to": "W_out",
+        "dir": "s"
+      },
+      "6": {
+        "from": "E_in",
+        "to": "W_out",
+        "dir": "s"
+      },
+      "7": {
+        "from": "E_in",
+        "to": "N_out",
+        "dir": "r"
+      },
+      "8": {
+        "from": "N_in",
+        "to": "E_out",
+        "dir": "l"
+      },
+      "9": {
+        "from": "N_in",
+        "to": "S_out",
+        "dir": "s"
+      },
+      "10": {
+        "from": "N_in",
+        "to": "S_out",
+        "dir": "s"
+      },
+      "11": {
+        "from": "N_in",
+        "to": "W_out",
+        "dir": "r"
+      },
+      "12": {
+        "from": "W_in",
+        "to": "N_out",
+        "dir": "l"
+      },
+      "13": {
+        "from": "W_in",
+        "to": "E_out",
+        "dir": "s"
+      },
+      "14": {
+        "from": "W_in",
+        "to": "E_out",
+        "dir": "s"
+      },
+      "15": {
+        "from": "W_in",
+        "to": "S_out",
+        "dir": "r"
+      },
+      "16": {
+        "from": ":J_CENTER_w1",
+        "to": ":J_CENTER_c0",
+        "dir": "s"
+      },
+      "17": {
+        "from": ":J_CENTER_w2",
+        "to": ":J_CENTER_c1",
+        "dir": "s"
+      },
+      "18": {
+        "from": ":J_CENTER_w3",
+        "to": ":J_CENTER_c2",
+        "dir": "s"
+      },
+      "19": {
+        "from": ":J_CENTER_w0",
+        "to": ":J_CENTER_c3",
+        "dir": "s"
+      }
+    }
+  }
+}

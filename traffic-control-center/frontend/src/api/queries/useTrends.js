@@ -10,10 +10,10 @@ export function useTrends() {
     queryKey: ['trends', trendTimeRange],
     queryFn: async () => {
       const res = await apiClient.get(ENDPOINTS.TRENDS, {
-        params: { window: trendTimeRange }
+        params: { window: trendTimeRange },
       });
       return res.data;
     },
-    refetchInterval: 1000,
+    refetchInterval: 2000,
   });
 }

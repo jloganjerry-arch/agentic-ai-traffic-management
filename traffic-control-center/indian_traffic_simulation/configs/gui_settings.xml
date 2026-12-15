@@ -1,0 +1,10 @@
+<viewsettings>
+    <scheme name="Indian Urban Realistic">
+        <opengl antialiase="1" dither="0"/>
+        <background backgroundColor="34,39,46" showGrid="0"/>
+        <edges laneShowBorders="1" showSublanes="1" spreadSuperposed="0" edgeParam="0" laneParam="0"/>
+        <vehicles vehicleQuality="2" vehicleMode="0" minSize="2.5" exaggerate="1.0" showBlinker="1" showMinGap="0" drawReversed="1"/>
+        <junctions drawShape="1" drawCrossingsAndWalkingareas="1" showLane2Lane="0"/>
+    </scheme>
+    <viewport zoom="750" x="250" y="250" angle="0"/>
+</viewsettings>

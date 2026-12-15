@@ -35,11 +35,14 @@ export const VehicleRenderer = memo(function VehicleRenderer({
 
   const type = (vehicle_type || '').toLowerCase();
   const isAmbulance = type === 'ambulance' || (is_emergency && type.includes('amb'));
-  const isFireTruck = type === 'fire' || type === 'fire_truck' || (is_emergency && type.includes('fire'));
+  const isFireTruck = type === 'fire' || type === 'fire_truck' || type === 'fire_engine' || (is_emergency && type.includes('fire'));
   const isPolice = type === 'police' || (is_emergency && type.includes('pol'));
   const isGenericEmergency = type === 'emergency' && !isAmbulance && !isFireTruck && !isPolice;
   const isBus = type === 'bus';
-  const isVan = type === 'van';
+  const isTruck = type === 'truck';
+  const isBike = type === 'bike' || type === 'motorcycle' || type === 'scooter';
+  const isAuto = type === 'auto_rickshaw';
+  const isVan = type === 'van' || type === 'suv' || isTruck;
   const isStopped = status === 'Queued' || speed_kmh < 2;
 
   // Visual color theme per vehicle class
@@ -48,7 +51,10 @@ export const VehicleRenderer = memo(function VehicleRenderer({
     if (isFireTruck) return { body: '#DC2626', stroke: '#FCA5A5', glow: 'rgba(239, 68, 68, 0.95)', roof: '#991B1B' };
     if (isPolice) return { body: '#0F172A', stroke: '#38BDF8', glow: 'rgba(56, 189, 248, 0.95)', roof: '#F8FAFC' };
     if (isGenericEmergency) return { body: '#EF4444', stroke: '#FCA5A5', glow: 'rgba(239, 68, 68, 0.95)', roof: '#991B1B' };
+    if (isBike) return { body: '#3B82F6', stroke: '#93C5FD', glow: 'rgba(59, 130, 246, 0.85)', roof: '#F8FAFC' };
+    if (isAuto) return { body: '#16A34A', stroke: '#FACC15', glow: 'rgba(250, 204, 21, 0.8)', roof: '#FACC15' };
     if (isBus) return { body: '#D97706', stroke: '#FCD34D', glow: 'rgba(217, 119, 6, 0.7)', roof: '#78350F' };
+    if (isTruck) return { body: '#CBD5E1', stroke: '#94A3B8', glow: 'rgba(148, 163, 184, 0.7)', roof: '#E2E8F0' };
     if (isVan) return { body: '#6366F1', stroke: '#A5B4FC', glow: 'rgba(99, 102, 241, 0.7)', roof: '#4338CA' };
 
     // Sedan colors tailored by approach for easy tracking
@@ -254,8 +260,19 @@ export const VehicleRenderer = memo(function VehicleRenderer({
         </g>
       )}
 
-      {/* F. STANDARD SEDAN / PASSENGER CAR 🚗 (Width: 6.8px, Length: 14.8px) */}
-      {!isAmbulance && !isFireTruck && !isPolice && !isBus && !isVan && (
+      {/* F. BIKE / 2-WHEELER 🏍️ (Width: 3.4px, Length: 10px) */}
+      {isBike && (
+        <g>
+          <rect x="-1.4" y="-5" width="2.8" height="10" rx="1.2" fill="#1E293B" stroke={theme.stroke} strokeWidth="0.6" />
+          <line x1="-2.4" y1="-2.6" x2="2.4" y2="-2.6" stroke="#CBD5E1" strokeWidth="0.9" strokeLinecap="round" />
+          <circle cx="0" cy="-0.4" r="1.5" fill="#F8FAFC" stroke="#3B82F6" strokeWidth="0.6" />
+          <circle cx="0" cy="-4.8" r="0.55" fill="#FEF08A" />
+          <line x1="-1" y1="4.8" x2="1" y2="4.8" stroke="#EF4444" strokeWidth={isStopped ? '1.2' : '0.7'} />
+        </g>
+      )}
+
+      {/* G. STANDARD SEDAN / PASSENGER CAR 🚗 (Width: 6.8px, Length: 14.8px) */}
+      {!isAmbulance && !isFireTruck && !isPolice && !isBus && !isVan && !isBike && (
         <g>
           {/* Passenger Car Shell */}
           <path

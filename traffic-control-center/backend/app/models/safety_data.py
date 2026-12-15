@@ -18,6 +18,7 @@ class SafetyStatus(str, Enum):
     SAFE_TO_EXECUTE = "SAFE_TO_EXECUTE"
     HOLD_CURRENT_PHASE = "HOLD_CURRENT_PHASE"
     EMERGENCY_CLEARANCE_REQUIRED = "EMERGENCY_CLEARANCE_REQUIRED"
+    NOT_VERIFIABLE = "NOT_VERIFIABLE"
 
 
 class PhaseTransitionStep(BaseModel):
@@ -36,8 +37,9 @@ class SafetyCheckResult(BaseModel):
     Exposed for dashboard explainability.
     """
     check_name: str = Field(..., description="Name of the safety check (e.g. DILEMMA_ZONE, MUTUAL_EXCLUSION)")
-    passed: bool = Field(..., description="True if the physical clearance check passed, False if hazardous")
-    observed_value: float = Field(..., description="Measured physical observation (e.g. distance, speed, occupancy)")
+    passed: bool = Field(..., description="True if the physical clearance check passed, False if hazardous or not verifiable")
+    verifiable: bool = Field(True, description="False when required spatial/sensor telemetry is unavailable or uncalibrated")
+    observed_value: Optional[float] = Field(None, description="Measured physical observation (None if not verifiable)")
     safe_threshold: float = Field(..., description="Calculated safe threshold")
     detail: str = Field(..., description="Explainable diagnostic detail")
 

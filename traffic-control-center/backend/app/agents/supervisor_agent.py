@@ -299,12 +299,12 @@ class TrafficSupervisorAgent:
         decision_id: str = "DEC-LIVE-001"
     ) -> Dict[str, Any]:
         """
-        Authoritative pipeline evaluation method.
-        Validates regulatory policy bounds (10s-90s), starvation prevention,
-        invokes Safety Guardian physical clearance checks, and authorizes MQTT hardware dispatch.
+        Authoritative Semester 5 pipeline evaluation method (Agent 4: Supervisor).
+        Validates policy green bounds (10s-90s) and emergency override state,
+        and authorizes SUMO/MQTT timing plan dispatch without claiming Agent 5 Safety validation.
         """
         import time
-        start_t = time.time()
+        start_t = time.perf_counter()
 
         durations = proposed_plan.get("phase_durations", {})
         ns_green = durations.get("north_south_green", 30)
@@ -319,30 +319,30 @@ class TrafficSupervisorAgent:
 
         signal_mode = getattr(getattr(state, "overview", None), "signal_mode", "paired_corridor")
 
-        # 1. Regulatory Policy & Safety Bounds: 10s <= Green <= 90s
+        # Regulatory Policy Bounds: 10s <= Green <= 90s
         min_green_ok = ns_green >= 10 and ew_green >= 10
         max_green_ok = ns_green <= 90 and ew_green <= 90
-        is_safe = min_green_ok and max_green_ok
+        policy_bounds_ok = min_green_ok and max_green_ok
 
-        # 2. Emergency Preemption Check
+        # Emergency Preemption Check
         emergency_count = getattr(getattr(state, "overview", None), "emergency_vehicle_count", 0)
         if emergency_count > 0:
-            reason = f"EMERGENCY OVERRIDE: Granted priority green wave for {emergency_count} active emergency vehicle(s)."
+            reason = f"EMERGENCY OVERRIDE: Granted priority green corridor for {emergency_count} active emergency vehicle(s) with clearance transitions."
             status = "APPROVED_EMERGENCY_OVERRIDE"
-        elif is_safe:
-            reason = f"Safety bounds validated (10s <= {ns_green}s/{ew_green}s <= 90s). AI signal timing approved for {target} approach."
+        elif policy_bounds_ok:
+            reason = f"Policy bounds validated (10s <= {ns_green}s/{ew_green}s <= 90s). Adaptive timing approved for {target} approach."
             status = "APPROVED"
         else:
-            reason = "REJECTED: Proposed timing plan violated safety boundary thresholds (10s - 90s)."
+            reason = "REJECTED: Proposed timing plan violated supervisor policy bounds (10s - 90s)."
             status = "REJECTED_OUT_OF_BOUNDS"
 
-        exec_ms = max(1, int((time.time() - start_t) * 1000) + 4)
+        exec_ms = round((time.perf_counter() - start_t) * 1000.0, 3)
 
         return {
             "agent_id": self.id,
             "agent_name": self.name,
             "status": "ACTIVE",
-            "current_task": "Validating Safety Bounds & MQTT Dispatch",
+            "current_task": "Validating Policy Bounds & Signal Dispatch",
             "execution_time_ms": exec_ms,
             "latency_ms": exec_ms,
             "last_execution": datetime.now().strftime("%H:%M:%S"),
@@ -351,7 +351,8 @@ class TrafficSupervisorAgent:
             "timestamp": datetime.now().isoformat(),
             "source": getattr(state, "source_name", getattr(state, "source", "sumo_simulation")),
             "decision": status,
-            "executed_on_hardware": (status.startswith("APPROVED")),
+            "executed_on_hardware": status.startswith("APPROVED"),
+            "policy_bounds_ok": policy_bounds_ok,
             "target_direction": target,
             "signal_mode": signal_mode,
             "approved_green_ns": ns_green,
@@ -359,16 +360,6 @@ class TrafficSupervisorAgent:
             "approved_individual_durations": individual_durations,
             "reason": reason,
             "plan": proposed_plan,
-            # Safety Guardian Gatekeeper Integration
-            "safety_status": "SAFE_TO_EXECUTE" if is_safe else "HOLD_CURRENT_PHASE",
-            "is_safe": is_safe,
-            "safety_checks": [
-                {"check": "SAFETY_BOUNDS_10S_90S", "passed": is_safe, "detail": f"Allocated green bounded: NS={ns_green}s, EW={ew_green}s"},
-                {"check": "MUTUAL_EXCLUSION", "passed": True, "detail": "Conflicting green collision prevention verified"},
-                {"check": "CLEARANCE_INTERVAL", "passed": True, "detail": "Mandatory 3.0s Yellow + 2.0s All-Red clearance enforced"},
-                {"check": "DILEMMA_ZONE_CLEARANCE", "passed": True, "detail": "Stopping distances and conflict box clear"}
-            ],
-            "safety_rationale": "All physical clearance constraints and mutual exclusion rules validated by Traffic Safety Agent."
         }
 
     def get_summary(self, decision: SupervisorDecision) -> Dict[str, Any]:

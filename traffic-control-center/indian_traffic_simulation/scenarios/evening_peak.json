@@ -1,0 +1,58 @@
+{
+  "scenario_id": "evening_peak",
+  "display_name": "Evening Peak Traffic",
+  "description": "High-volume outbound commuter & commercial surge tilted toward South and West approaches with elevated auto-rickshaw and transit bus share.",
+  "duration_s": 3600,
+  "default_seed": 101,
+  "desired_speed_scale": 0.90,
+  "signal_timing": {
+    "ns_green_s": 36,
+    "ns_yellow_s": 3,
+    "all_red_s": 2,
+    "ew_green_s": 34,
+    "ew_yellow_s": 3
+  },
+  "vehicle_composition": {
+    "motorcycle": 0.28,
+    "scooter": 0.16,
+    "auto_rickshaw": 0.16,
+    "hatchback": 0.14,
+    "sedan": 0.10,
+    "suv": 0.07,
+    "bus": 0.05,
+    "truck": 0.04
+  },
+  "turning_proportions": {
+    "left": 0.24,
+    "straight": 0.52,
+    "right": 0.24
+  },
+  "demand_windows": [
+    {
+      "name": "pre_evening_buildup",
+      "start_s": 0,
+      "end_s": 900,
+      "base_arrival_rate_veh_per_h": 1740,
+      "approach_weights": {"N_in": 0.20, "S_in": 0.32, "E_in": 0.22, "W_in": 0.26}
+    },
+    {
+      "name": "evening_outbound_peak",
+      "start_s": 900,
+      "end_s": 2700,
+      "base_arrival_rate_veh_per_h": 2640,
+      "approach_weights": {"N_in": 0.18, "S_in": 0.34, "E_in": 0.20, "W_in": 0.28}
+    },
+    {
+      "name": "late_evening_ease",
+      "start_s": 2700,
+      "end_s": 3600,
+      "base_arrival_rate_veh_per_h": 1500,
+      "approach_weights": {"N_in": 0.23, "S_in": 0.27, "E_in": 0.25, "W_in": 0.25}
+    }
+  ],
+  "emergency_events": [
+    {"id": "emg_amb_1", "vtype": "ambulance", "depart_s": 1180.0, "from": "S_in", "to": "W_out"},
+    {"id": "emg_fire_1", "vtype": "fire_engine", "depart_s": 1950.0, "from": "W_in", "to": "E_out"},
+    {"id": "emg_amb_2", "vtype": "ambulance", "depart_s": 2610.0, "from": "E_in", "to": "N_out"}
+  ]
+}

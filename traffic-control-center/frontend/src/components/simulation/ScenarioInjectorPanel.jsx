@@ -6,96 +6,72 @@ import {
   AlertTriangle, 
   CloudRain, 
   RotateCcw, 
-  Sparkles, 
-  ShieldAlert, 
   Activity,
-  CheckCircle2,
-  Cpu
+  Sliders,
+  CheckCircle2
 } from 'lucide-react';
 import { useTrafficOverview } from '../../api/queries/useTrafficOverview';
 import { useScenarioStore } from '../../store/scenarioStore';
+import { soundEffects } from '../../theme/soundEffects';
 
 const SCENARIOS = [
   {
     id: 'normal',
     label: 'Nominal Baseline',
     icon: RotateCcw,
-    color: 'from-slate-600 to-slate-800',
-    borderColor: 'border-slate-700',
-    activeGlow: 'shadow-[0_0_20px_rgba(100,116,139,0.4)]',
-    badge: 'bg-slate-700/40 text-slate-300',
-    description: 'Standard urban traffic distribution with balanced green phase allocations across all 4 corridors.',
+    description: 'Standard urban traffic distribution with balanced green phase allocations.',
     impact: 'Nominal baseline traffic flow (30s NS / 30s EW).'
   },
   {
     id: 'rush_hour',
     label: 'Rush Hour Surge',
     icon: Zap,
-    color: 'from-amber-600 to-orange-700',
-    borderColor: 'border-amber-500/50',
-    activeGlow: 'shadow-[0_0_25px_rgba(245,158,11,0.45)]',
-    badge: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
-    description: 'Spikes vehicle influx by up to 2.2x on the selected approach, triggering AI green phase expansion.',
-    impact: 'AI expands green duration from 30s to 55s on high-density corridor.'
+    description: 'Spikes vehicle influx by up to 2.2x on target approach.',
+    impact: 'Expands green duration on high-density approach to prevent spillback.'
   },
   {
     id: 'emergency_corridor',
-    label: 'Emergency Dispatch',
+    label: 'Emergency Priority',
     icon: Siren,
-    color: 'from-red-600 to-rose-800',
-    borderColor: 'border-red-500/50',
-    activeGlow: 'shadow-[0_0_25px_rgba(239,68,68,0.5)]',
-    badge: 'bg-red-500/20 text-red-300 border border-red-500/40 animate-pulse',
-    description: 'Dispatches high-priority ambulance with immediate 90s Green Wave preemption along its route.',
-    impact: 'Instant Green Wave preemption; conflicting signals locked RED.'
+    description: 'Simulates an approaching priority responder along the arterial.',
+    impact: 'Instant green wave preemption; conflicting signals locked RED.'
   },
   {
     id: 'accident_blockage',
-    label: 'Accident / Blockage',
+    label: 'Lane Obstruction',
     icon: AlertTriangle,
-    color: 'from-purple-600 to-indigo-800',
-    borderColor: 'border-purple-500/50',
-    activeGlow: 'shadow-[0_0_25px_rgba(168,85,247,0.45)]',
-    badge: 'bg-purple-500/20 text-purple-300 border border-purple-500/40',
-    description: 'Simulates a stalled vehicle with flashing hazard lights, prompting AI queue throttling & rerouting.',
-    impact: 'Approach capacity reduced by 60%; AI redistributes green split.'
+    description: 'Simulates a disabled vehicle blocking an approach lane.',
+    impact: 'Re-allocates green split to bypass lane and throttles upstream feed.'
   },
   {
-    id: 'weather_hazard',
-    label: 'Adverse Weather (Rain)',
+    id: 'inclement_weather',
+    label: 'Inclement Weather',
     icon: CloudRain,
-    color: 'from-cyan-600 to-blue-800',
-    borderColor: 'border-cyan-500/50',
-    activeGlow: 'shadow-[0_0_25px_rgba(6,182,212,0.45)]',
-    badge: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40',
-    description: 'Reduces surface traction and speeds by 40%, extending yellow and all-red clearance intervals for safety.',
-    impact: 'Speeds reduced to 20 km/h; yellow clearance extended by +4s.'
+    description: 'Reduces surface friction and extends vehicle headway buffers.',
+    impact: 'Extends yellow clearance (+1.5s) and all-red interval (+1.0s) for safe stopping.'
   }
 ];
 
-/**
- * ScenarioInjectorPanel - Interactive Stress-Testing Preset Control Panel.
- * Allows operators to dynamically inject extreme traffic anomalies and observe
- * real-time multi-agent AI adaptation across the simulation.
- */
 export function ScenarioInjectorPanel({ onScenarioChange }) {
   const { data: overview, refetch } = useTrafficOverview();
-  const { activeScenario, scenarioApproach, scenarioIntensity, scenarioImpact, setScenario } = useScenarioStore();
+  const { 
+    activeScenario, 
+    scenarioApproach, 
+    scenarioIntensity, 
+    scenarioImpact, 
+    setScenario 
+  } = useScenarioStore();
+
   const [selectedApproach, setSelectedApproach] = useState(scenarioApproach || 'North');
-  const [intensity, setIntensity] = useState(scenarioIntensity || 1.8);
+  const [intensity, setIntensity] = useState(scenarioIntensity || 1.5);
   const [isInjecting, setIsInjecting] = useState(false);
 
   const handleInject = async (scenarioId) => {
+    soundEffects.playClick();
     setIsInjecting(true);
-    const scenarioObj = SCENARIOS.find(s => s.id === scenarioId) || SCENARIOS[0];
-    const impactText = scenarioObj.impact;
-    
-    // Update local store immediately for instant 60 FPS response
-    setScenario(scenarioId, selectedApproach, parseFloat(intensity), impactText);
-
     try {
-      const response = await axios.post('/api/v1/simulation/scenario', {
-        scenario: scenarioId,
+      const response = await axios.post('/api/scenario/inject', {
+        scenario_id: scenarioId,
         approach: selectedApproach,
         intensity: parseFloat(intensity),
         details: { timestamp: new Date().toISOString() }
@@ -109,7 +85,6 @@ export function ScenarioInjectorPanel({ onScenarioChange }) {
       }
       refetch();
     } catch (err) {
-      console.warn('Backend scenario notification (running in local simulation mode):', err);
       if (onScenarioChange) {
         onScenarioChange(scenarioId, selectedApproach);
       }
@@ -122,52 +97,52 @@ export function ScenarioInjectorPanel({ onScenarioChange }) {
   const aiFeedback = scenarioImpact || activeObj.impact;
 
   return (
-    <div className="glass-panel rounded-2xl p-5 border border-slate-800/90 shadow-2xl space-y-4 relative overflow-hidden">
-      {/* Specular Top Rim Highlight */}
-      <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-cyan-400/25 to-transparent pointer-events-none" />
-
+    <div className="bg-[#151F2D] rounded-xl p-4 border border-[#263548] space-y-3.5 select-none">
       {/* Header */}
-      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-        <div className="flex items-start sm:items-center space-x-3">
-          <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 shrink-0 mt-0.5 sm:mt-0">
-            <Sparkles className="w-5 h-5 animate-pulse" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#263548] pb-3">
+        <div className="flex items-center space-x-2.5">
+          <div className="p-2 rounded-lg bg-[#192536] border border-[#263548] text-[#22B8CF]">
+            <Sliders className="w-4 h-4" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-white tracking-wide whitespace-nowrap">
+            <div className="flex items-center space-x-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#E5E7EB]">
                 Traffic Scenario Injector
               </h2>
-              <span className="whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_8px_rgba(6,182,212,0.15)]">
-                AI Stress-Testing
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#192536] text-[#22B8CF] border border-[#22B8CF]/30">
+                Stress-Testing Tool
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Inject real-time traffic anomalies and evaluate autonomous multi-agent adaptation
+            <p className="text-[11px] text-[#94A3B8]">
+              Simulate traffic anomalies and observe dynamic signal timing adaptation
             </p>
           </div>
         </div>
 
-        {/* Target Approach & Intensity Controls */}
-        <div className="flex items-center flex-wrap gap-2.5 sm:gap-3 bg-slate-950/90 px-3.5 py-2 rounded-xl border border-slate-800 text-xs font-mono shrink-0 shadow-inner w-fit">
-          <div className="flex items-center space-x-2">
-            <span className="text-slate-400 text-[11px] whitespace-nowrap font-medium">Target:</span>
+        {/* Target Approach & Multiplier Controls */}
+        <div className="flex items-center space-x-2.5 bg-[#0F1720] px-3 py-1.5 rounded-lg border border-[#263548] text-xs font-mono">
+          <div className="flex items-center space-x-1.5">
+            <span className="text-[#94A3B8] text-[11px]">Target:</span>
             <select
               value={selectedApproach}
-              onChange={(e) => setSelectedApproach(e.target.value)}
-              className="bg-slate-900 text-cyan-400 font-semibold border border-slate-700/80 rounded-lg px-2.5 py-1 focus:outline-none focus:border-cyan-500 text-xs cursor-pointer hover:border-slate-600 transition-colors"
+              onChange={(e) => {
+                soundEffects.playClick();
+                setSelectedApproach(e.target.value);
+              }}
+              className="bg-[#151F2D] text-[#E5E7EB] border border-[#263548] rounded px-2 py-0.5 text-xs focus:outline-none focus:border-[#22B8CF] cursor-pointer"
             >
-              <option value="North">North (N-Bound)</option>
-              <option value="South">South (S-Bound)</option>
-              <option value="East">East (E-Bound)</option>
-              <option value="West">West (W-Bound)</option>
+              <option value="North">North (Arterial)</option>
+              <option value="South">South (Arterial)</option>
+              <option value="East">East (Boulevard)</option>
+              <option value="West">West (Boulevard)</option>
             </select>
           </div>
 
-          <div className="h-4 w-px bg-slate-800 shrink-0" />
+          <span className="text-[#263548]">|</span>
 
-          <div className="flex items-center space-x-2">
-            <span className="text-slate-400 text-[11px] whitespace-nowrap font-medium">Surge:</span>
-            <span className="text-amber-400 font-bold whitespace-nowrap min-w-[2.2rem]">{intensity}x</span>
+          <div className="flex items-center space-x-1.5">
+            <span className="text-[#94A3B8] text-[11px]">Surge:</span>
+            <span className="text-[#22B8CF] font-bold min-w-[2rem]">{intensity}x</span>
             <input
               type="range"
               min="1.0"
@@ -175,14 +150,14 @@ export function ScenarioInjectorPanel({ onScenarioChange }) {
               step="0.2"
               value={intensity}
               onChange={(e) => setIntensity(e.target.value)}
-              className="w-16 sm:w-20 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400 align-middle"
+              className="w-16 h-1 bg-[#192536] rounded appearance-none cursor-pointer accent-[#22B8CF]"
             />
           </div>
         </div>
       </div>
 
       {/* Scenario Presets Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
         {SCENARIOS.map((sc) => {
           const Icon = sc.icon;
           const isActive = (activeScenario || 'normal') === sc.id;
@@ -192,46 +167,32 @@ export function ScenarioInjectorPanel({ onScenarioChange }) {
               key={sc.id}
               onClick={() => handleInject(sc.id)}
               disabled={isInjecting}
-              className={`relative text-left p-3.5 rounded-xl border transition-all duration-200 flex flex-col justify-between group overflow-hidden ${
+              className={`text-left p-3 rounded-lg border transition-colors flex flex-col justify-between ${
                 isActive
-                  ? `bg-gradient-to-br ${sc.color} ${sc.borderColor} ${sc.activeGlow} scale-[1.02]`
-                  : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700 hover:bg-slate-800/40'
+                  ? 'bg-[#192536] border-[#22B8CF] text-[#E5E7EB]'
+                  : 'bg-[#0F1720] border-[#263548] text-[#94A3B8] hover:bg-[#151F2D] hover:text-[#E5E7EB]'
               }`}
             >
-              {/* Active Glow Bar */}
-              {isActive && (
-                <div className="absolute top-0 left-0 right-0 h-1 bg-cyan-400 animate-pulse"></div>
-              )}
-
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className={`p-2 rounded-lg ${isActive ? 'bg-black/30 text-white' : 'bg-slate-900 text-slate-300 group-hover:text-cyan-400'} transition`}>
+                  <div className={`p-1.5 rounded ${isActive ? 'text-[#22B8CF]' : 'text-[#64748B]'}`}>
                     <Icon className="w-4 h-4" />
                   </div>
                   {isActive && (
-                    <span className="flex h-2 w-2 relative">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
-                    </span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#22B8CF]" />
                   )}
                 </div>
-
-                <div>
-                  <h3 className={`text-xs font-bold ${isActive ? 'text-white' : 'text-slate-200 group-hover:text-cyan-300'}`}>
-                    {sc.label}
-                  </h3>
-                  <p className={`text-[11px] leading-tight mt-1 line-clamp-2 ${isActive ? 'text-slate-100' : 'text-slate-400'}`}>
-                    {sc.description}
-                  </p>
-                </div>
+                <h3 className="text-xs font-semibold leading-tight text-[#E5E7EB]">
+                  {sc.label}
+                </h3>
+                <p className="text-[10px] text-[#94A3B8] line-clamp-2 leading-relaxed">
+                  {sc.description}
+                </p>
               </div>
 
-              <div className="mt-3 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono">
-                <span className={isActive ? 'text-white font-bold' : 'text-slate-500 group-hover:text-slate-400'}>
-                  {isActive ? 'ACTIVE NOW' : 'Click to Inject'}
-                </span>
-                <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${sc.badge}`}>
-                  {sc.id === 'normal' ? 'NOMINAL' : 'TEST'}
+              <div className="mt-2.5 pt-2 border-t border-[#263548] text-[9px] font-mono">
+                <span className={isActive ? 'text-[#22B8CF] font-medium' : 'text-[#64748B]'}>
+                  {isActive ? '● INJECTED' : 'READY TO APPLY'}
                 </span>
               </div>
             </button>
@@ -239,39 +200,17 @@ export function ScenarioInjectorPanel({ onScenarioChange }) {
         })}
       </div>
 
-      {/* Live AI Adaptation & Impact Feedback Banner */}
-      <div className="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs font-mono">
-        <div className="flex items-start sm:items-center space-x-3 min-w-0 flex-1">
-          <div className="p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 shrink-0 mt-0.5 sm:mt-0">
-            <Cpu className="w-4 h-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="text-slate-400 text-[11px] whitespace-nowrap shrink-0">Active Simulation State:</span>
-              <strong className="text-cyan-300 font-bold uppercase tracking-wider whitespace-nowrap">{activeObj.label}</strong>
-              <span className="text-slate-600 hidden sm:inline">•</span>
-              <span className="text-emerald-400 flex items-center space-x-1 whitespace-nowrap shrink-0 text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>AI Agents Synchronized</span>
-              </span>
-            </div>
-            <p className="text-slate-300 text-[11px] mt-1 leading-snug">
-              {aiFeedback || activeObj.impact}
-            </p>
-          </div>
+      {/* Operational Feedback Bar */}
+      <div className="bg-[#0F1720] border border-[#263548] p-2.5 rounded-lg flex items-center justify-between text-xs">
+        <div className="flex items-center space-x-2">
+          <Activity className="w-3.5 h-3.5 text-[#22B8CF]" />
+          <span className="text-[#94A3B8] text-[11px]">System Response:</span>
+          <span className="text-[#E5E7EB] font-medium text-xs">{aiFeedback}</span>
         </div>
-
-        <div className="flex items-center space-x-2 shrink-0 self-start sm:self-auto pt-2 xl:pt-0 border-t border-slate-800/60 xl:border-t-0 w-full xl:w-auto justify-between xl:justify-end">
-          <span className="text-[11px] text-slate-400 font-mono whitespace-nowrap">Real-time Telemetry:</span>
-          <div className="flex items-center space-x-1.5">
-            <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-cyan-400 text-[11px] font-bold whitespace-nowrap">
-              {overview?.level_of_service ? `LOS ${overview.level_of_service}` : 'LOS A'}
-            </span>
-            <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-amber-300 text-[11px] font-bold whitespace-nowrap">
-              {overview?.total_vehicle_count ? `${overview.total_vehicle_count} Veh` : '18 Veh'}
-            </span>
-          </div>
-        </div>
+        <span className="text-[10px] font-mono text-[#22C55E] flex items-center space-x-1">
+          <CheckCircle2 className="w-3 h-3" />
+          <span>NOMINAL RESPONSE</span>
+        </span>
       </div>
     </div>
   );

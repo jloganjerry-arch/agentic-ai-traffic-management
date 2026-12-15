@@ -47,6 +47,29 @@ async def trigger_emergency_corridor(payload: Dict[str, Any] = Body(...)):
         "decision": decision
     }
 
+@router.post("/signals/manual-override")
+@router.post("/api/signals/manual-override")
+async def manual_signal_override(payload: Dict[str, Any] = Body(...)):
+    """
+    Police Officer manual signal intervention:
+    Payload body: {"action": "HOLD_NS" | "HOLD_EW" | "ALL_RED" | "RESUME_AUTO", "duration": int}
+    """
+    provider = get_provider()
+    action = payload.get("action", "RESUME_AUTO")
+    duration = int(payload.get("duration", 60))
+
+    if hasattr(provider, "manual_signal_override"):
+        res = provider.manual_signal_override(action=action, duration=duration)
+    else:
+        res = {"status": "SUCCESS", "action": action, "duration": duration, "message": f"Simulated {action}"}
+
+    decision = await pipeline.run_step()
+    return {
+        "timestamp": datetime.now().isoformat(),
+        **res,
+        "decision": decision
+    }
+
 @router.get("/signals/adaptive-mode")
 @router.get("/api/signals/adaptive-mode")
 async def get_adaptive_mode():
@@ -188,4 +211,69 @@ async def set_glide_setup(payload: Dict[str, Any] = Body(...)):
         "glide_setup": updated,
         "decision": decision
     }
+
+
+@router.get("/simulation/config")
+@router.get("/api/simulation/config")
+async def get_simulation_config():
+    """Returns active SUMO simulation configuration, Indian LHD/RHD topology metadata, and available scenarios."""
+    provider = get_provider()
+    state = await provider.get_current_state()
+    ctrl = (
+        provider.get_simulation_control_state()
+        if hasattr(provider, "get_simulation_control_state")
+        else {}
+    )
+    return {
+        "timestamp": datetime.now().isoformat(),
+        "status": "SUCCESS",
+        "network_meta": getattr(state, "network_meta", {}) or {},
+        **ctrl,
+    }
+
+
+@router.post("/simulation/config")
+@router.post("/api/simulation/config")
+async def set_simulation_config(payload: Dict[str, Any] = Body(...)):
+    """Switches active SUMO network/scenario profile at runtime (4-lane Indian LHD, 6-lane Indian LHD, or Sem 5)."""
+    provider = get_provider()
+    config_id = str(payload.get("config_id") or "").strip()
+    if hasattr(provider, "switch_simulation_config"):
+        res = provider.switch_simulation_config(config_id)
+    else:
+        res = {"status": "UNSUPPORTED", "message": "Active provider does not support config switching"}
+    return {
+        "timestamp": datetime.now().isoformat(),
+        **res,
+    }
+
+
+@router.get("/simulation/control")
+@router.get("/api/simulation/control")
+async def get_simulation_control():
+    """Returns active SUMO simulation speed multiplier and pause status."""
+    provider = get_provider()
+    ctrl = (
+        provider.get_simulation_control_state()
+        if hasattr(provider, "get_simulation_control_state")
+        else {"sim_speed": 1.0, "is_paused": False}
+    )
+    return {"timestamp": datetime.now().isoformat(), "status": "SUCCESS", **ctrl}
+
+
+@router.post("/simulation/control")
+@router.post("/api/simulation/control")
+async def set_simulation_control(payload: Dict[str, Any] = Body(...)):
+    """Updates SUMO TraCI simulation speed multiplier (0.25x to 4.0x) and pause state."""
+    provider = get_provider()
+    speed = payload.get("sim_speed", payload.get("speed"))
+    paused = payload.get("paused", payload.get("is_paused"))
+    if hasattr(provider, "set_simulation_speed"):
+        res = provider.set_simulation_speed(
+            speed=float(speed) if speed is not None else None,
+            paused=bool(paused) if paused is not None else None,
+        )
+    else:
+        res = {"status": "UNSUPPORTED"}
+    return {"timestamp": datetime.now().isoformat(), "status": "SUCCESS", **res}
 

@@ -9,7 +9,7 @@ export function useSignalStatus() {
       const res = await apiClient.get(ENDPOINTS.SIGNALS);
       return res.data;
     },
-    staleTime: Infinity, // State updates are driven event-driven via /ws/signals + local 1s timer tick
+    refetchInterval: 2000,
     refetchOnWindowFocus: false,
   });
 }

@@ -1,0 +1,58 @@
+{
+  "scenario_id": "morning_peak",
+  "display_name": "Morning Peak Traffic",
+  "description": "Heavy inbound North & East office/school commuter surge with dense two-wheeler share, multi-phase congestion wave, and scheduled ambulance & fire-engine dispatches.",
+  "duration_s": 3600,
+  "default_seed": 101,
+  "desired_speed_scale": 0.92,
+  "signal_timing": {
+    "ns_green_s": 38,
+    "ns_yellow_s": 3,
+    "all_red_s": 2,
+    "ew_green_s": 32,
+    "ew_yellow_s": 3
+  },
+  "vehicle_composition": {
+    "motorcycle": 0.30,
+    "scooter": 0.18,
+    "auto_rickshaw": 0.14,
+    "hatchback": 0.14,
+    "sedan": 0.09,
+    "suv": 0.07,
+    "bus": 0.05,
+    "truck": 0.03
+  },
+  "turning_proportions": {
+    "left": 0.22,
+    "straight": 0.56,
+    "right": 0.22
+  },
+  "demand_windows": [
+    {
+      "name": "early_warmup",
+      "start_s": 0,
+      "end_s": 600,
+      "base_arrival_rate_veh_per_h": 1500,
+      "approach_weights": {"N_in": 0.30, "S_in": 0.22, "E_in": 0.26, "W_in": 0.22}
+    },
+    {
+      "name": "inbound_rush_peak",
+      "start_s": 600,
+      "end_s": 2400,
+      "base_arrival_rate_veh_per_h": 2700,
+      "approach_weights": {"N_in": 0.36, "S_in": 0.20, "E_in": 0.26, "W_in": 0.18}
+    },
+    {
+      "name": "post_peak_recovery",
+      "start_s": 2400,
+      "end_s": 3600,
+      "base_arrival_rate_veh_per_h": 1440,
+      "approach_weights": {"N_in": 0.28, "S_in": 0.24, "E_in": 0.25, "W_in": 0.23}
+    }
+  ],
+  "emergency_events": [
+    {"id": "emg_amb_1", "vtype": "ambulance", "depart_s": 780.0, "from": "N_in", "to": "S_out"},
+    {"id": "emg_fire_1", "vtype": "fire_engine", "depart_s": 1620.0, "from": "E_in", "to": "W_out"},
+    {"id": "emg_amb_2", "vtype": "ambulance", "depart_s": 2150.0, "from": "S_in", "to": "E_out"}
+  ]
+}

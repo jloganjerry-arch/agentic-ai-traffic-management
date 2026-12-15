@@ -127,17 +127,20 @@ Open your browser at `http://localhost:3000` to view the Cyber-Command dashboard
 ### 3. Run Automated Tests
 ```bash
 cd traffic-control-center/backend
-pytest app/tests -v
+python -m unittest discover -s app/tests -v
 ```
 
 ---
 
-## 🔒 Safety Guarantees
+## 🔒 Five-Agent Safety Gate & Verification Boundaries
 
-The **Safety Guardian Agent** mathematically enforces physical constraints prior to any signal state change:
-- **Mutual Exclusion**: Conflicting directions (e.g. North-South and East-West) can never have simultaneous green signals.
-- **Minimum Clearance Intervals**: Mandatory 3.0s Yellow and 2.0s All-Red transitions are guaranteed even during manual operator overrides.
-- **Fail-Safe Fallback**: If agent pipeline latency exceeds 200ms or connection drops, intersection falls back to fixed-cycle fail-safe.
+Detailed architecture documentation is maintained in [FIVE_AGENT_SAFETY_ARCHITECTURE.md](file:///C:/Traffic%20Project/traffic-control-center/FIVE_AGENT_SAFETY_ARCHITECTURE.md).
+
+The live `DataFlowPipeline` runs **Stage 5 (`TrafficSafetyAgent`)** under a two-stage rollout (`SAFETY_ENFORCEMENT_MODE`: Stage A `shadow` -> Stage B `enforced` hard gate):
+- **Architectural Separation**: `TrafficSafetyAgent` never imports MQTT clients, TraCI actuation, or ESP32 GPIO libraries; it returns `SafetyVerdict` tokens gated by `DataFlowPipeline` and `SumoTrafficProvider`.
+- **Conflict-Box & Stopping Clearance**: Converts speed cleanly (`km/h -> m/s`), uses measured SUMO stop-line distances (`lane_len - lane_position_m`), inspects opposing vehicular internal corridors discovered dynamically via `getControlledLinks`, and enforces mandatory `Yellow (3.0 s) -> All-Red (2.0 s) -> Target Green`. *(Prototype stopping assumptions: `t_r = 1.0 s`, `a = 3.5 m/s^2`; does not claim field safety certification.)*
+- **Fail-Safe & Controller Recovery**: Missing or uncalibrated `camera_yolo` standby telemetry explicitly returns `NOT_VERIFIABLE` (`is_safe = False`, never `SAFE_TO_EXECUTE`), while bounded consecutive dilemma holds (`max = 3`) and Supervisor `max_green = 60 s` prevent infinite phase freezing.
+- **Verified vs. Pending Hardware Status**: `87/87` backend `unittest` cases and Vite production build pass cleanly; **physical ESP32 GPIO wiring, live hardware LED actuation, hardware ACKs, and field camera spatial calibration remain Pending Validation**.
 
 ---
 

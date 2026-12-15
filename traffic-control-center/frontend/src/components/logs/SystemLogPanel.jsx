@@ -16,27 +16,27 @@ export function SystemLogPanel() {
       title="System & Agent Event Logs (Live Stream)"
       icon={Terminal}
       action={
-        <div className="flex items-center space-x-2 text-[10px] font-mono bg-cyan-950/70 text-cyan-300 px-3 py-1 rounded-lg border border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.2)]">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+        <div className="flex items-center space-x-2 text-[11px] font-mono bg-[#192536] text-[#22B8CF] px-2.5 py-1 rounded border border-[#263548]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]"></span>
           <span>WS STREAM NOMINAL</span>
         </div>
       }
     >
-      <div className="h-[220px] overflow-y-auto terminal-screen p-3.5 rounded-xl border border-slate-800/90 font-mono text-xs space-y-2 scrollbar-thin">
+      <div className="h-[220px] overflow-y-auto bg-[#0F1720] p-3 rounded-lg border border-[#263548] font-mono text-xs space-y-2">
         {logs.map((log, idx) => (
-          <div key={idx} className="flex items-start space-x-2.5 text-[11px] leading-relaxed transition-opacity">
-            <span className="text-slate-500 font-medium shrink-0">[{log.timestamp}]</span>
-            <span className={`px-1.5 py-0.2 rounded text-[9px] font-black shrink-0 ${
+          <div key={idx} className="flex items-start space-x-2.5 text-[11px] leading-relaxed">
+            <span className="text-[#64748B] font-medium shrink-0">[{log.timestamp}]</span>
+            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold shrink-0 ${
               log.level === 'INFO'
-                ? 'bg-cyan-950/90 text-cyan-400 border border-cyan-800/60'
+                ? 'bg-[#192536] text-[#22B8CF] border border-[#263548]'
                 : (log.level === 'WARN'
-                    ? 'bg-amber-950/90 text-amber-400 border border-amber-800/60'
-                    : 'bg-rose-950/90 text-rose-400 border border-rose-800/60')
+                    ? 'bg-[#2A2015] text-[#F59E0B] border border-[#78350F]'
+                    : 'bg-[#241216] text-[#EF4444] border border-[#991B1B]')
             }`}>
               {log.level}
             </span>
-            <span className="text-purple-300 font-semibold shrink-0">&lt;{log.source}&gt;</span>
-            <span className="text-slate-200 break-all">{log.message}</span>
+            <span className="text-[#22B8CF] font-medium shrink-0">&lt;{log.source}&gt;</span>
+            <span className="text-[#E5E7EB] break-all">{log.message}</span>
           </div>
         ))}
       </div>

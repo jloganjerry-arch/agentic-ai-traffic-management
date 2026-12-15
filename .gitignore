@@ -34,8 +34,34 @@ Thumbs.db
 # Temporary & Build cache
 *.tmp
 *.temp
+**/~$*
 **/*.timestamp-*.mjs
 **/vite.config.js.timestamp-*
 .freebuff/
 Mosquitto/
 cd cTraffic Projecttraffic-control-.txt
+
+# Local IDE agent templates, backups, scratch, and archived duplicate
+.agent/
+MINI/
+backups/
+scratch/
+traffic-control-center/backend/scratch/
+dummy.pdf
+test_word.txt
+
+# Heavy regenerable simulation/experiment outputs & master CSVs
+experiments/runs/
+experiments/routes/
+traffic-control-center/indian_traffic_simulation/results/
+traffic-control-center/indian_traffic_simulation/logs/
+traffic-control-center/traffic_data_collection/datasets/
+traffic-control-center/traffic_data_collection/logs/
+
+# Large compiled local Word/PPT/PDF exports (generator scripts & code remain tracked)
+batch 3 ppt.pptx
+*.docx
+Agentic_AI_Traffic_Management_Report_Content_Pages_9_to_55.pdf
+Agentic_AI_Traffic_Management_Updated_Presentation.pptx
+PSG_Project_Dissertation_Agentic_AI_Traffic_Management.pdf
+research_paper/project_review_presentation/Final_Project_Review_Presentation_Updated.pptx

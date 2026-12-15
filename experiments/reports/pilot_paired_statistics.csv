@@ -1,0 +1,11 @@
+scenario_id,comparison,metric,metric_source,n_pairs,baseline_mean,adaptive_mean,paired_diff_mean,paired_diff_pct,paired_diff_sd,ci95_diff_low,ci95_diff_high,t_stat,df,p_value,cohens_dz,inference_valid
+balanced,adaptive_4agent_vs_fixed_time,tripinfo_avg_waiting_time_s,tripinfo.xml,2,14.835,11.805,-3.031,-20.43,1.13,-13.183,7.121,-3.7935,1,0.164086,-2.682,False
+balanced,adaptive_4agent_vs_fixed_time,tripinfo_avg_time_loss_s,tripinfo.xml,2,24.695,21.287,-3.408,-13.8,1.474,-16.648,9.832,-3.2706,1,0.188901,-2.313,False
+balanced,adaptive_4agent_vs_fixed_time,tripinfo_avg_travel_time_s,tripinfo.xml,2,54.002,50.591,-3.412,-6.32,1.476,-16.67,9.847,-3.2693,1,0.188974,-2.312,False
+balanced,adaptive_4agent_vs_fixed_time,step_mean_halting_count,traffic_eval_step.csv,2,9.338,7.423,-1.915,-20.5,0.706,-8.261,4.432,-3.8328,1,0.162474,-2.71,False
+balanced,adaptive_4agent_vs_fixed_time,step_mean_est_agg_queue_m,traffic_eval_step.csv,2,70.033,55.675,-14.358,-20.5,5.299,-61.968,33.252,-3.8319,1,0.162514,-2.71,False
+balanced,adaptive_4agent_vs_fixed_time,step_mean_speed_kmh,traffic_eval_step.csv,2,26.206,28.005,1.8,6.87,0.66,-4.128,7.727,3.8574,1,0.161482,2.728,False
+balanced,adaptive_4agent_vs_fixed_time,north_wait_s,traffic_eval_step.csv,2,3.983,2.611,-1.373,-34.46,0.26,-3.704,0.959,-7.4796,1,0.084613,-5.289,False
+balanced,adaptive_4agent_vs_fixed_time,south_wait_s,traffic_eval_step.csv,2,4.33,2.759,-1.571,-36.28,0.112,-2.575,-0.567,-19.8861,1,0.031986,-14.062,False
+balanced,adaptive_4agent_vs_fixed_time,east_wait_s,traffic_eval_step.csv,2,3.797,2.694,-1.104,-29.07,0.554,-6.085,3.877,-2.8163,1,0.217206,-1.991,False
+balanced,adaptive_4agent_vs_fixed_time,west_wait_s,traffic_eval_step.csv,2,4.002,2.847,-1.154,-28.85,0.507,-5.71,3.401,-3.2204,1,0.191676,-2.277,False

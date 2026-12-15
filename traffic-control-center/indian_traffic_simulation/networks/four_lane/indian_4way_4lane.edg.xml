@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<edges>
+    <edge id="N_in" from="N_END" to="J_CENTER" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="N_out" from="J_CENTER" to="N_END" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="S_in" from="S_END" to="J_CENTER" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="S_out" from="J_CENTER" to="S_END" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="E_in" from="E_END" to="J_CENTER" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="E_out" from="J_CENTER" to="E_END" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="W_in" from="W_END" to="J_CENTER" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+    <edge id="W_out" from="J_CENTER" to="W_END" numLanes="2" speed="13.89" width="3.50" sidewalkWidth="2.20" priority="2"/>
+</edges>

@@ -12,21 +12,29 @@ class SignalOptimizationAgent:
         self.role = "Dynamic Adaptive Timing Plan Generator"
 
     def compute_timing_plan(self, analysis: Dict[str, Any], state: TrafficState, decision_id: str = "DEC-LIVE-001") -> Dict[str, Any]:
-        start_t = time.time()
+        start_t = time.perf_counter()
+        analysis_by_approach = {
+            item["approach"]: item
+            for item in (analysis or {}).get("ranking", [])
+            if isinstance(item, dict) and "approach" in item
+        }
 
         approach_scores: Dict[str, float] = {}
         green_durations: Dict[str, int] = {}
         lane_priorities: List[Dict[str, Any]] = []
         congested_approaches: List[str] = []
 
-        # Weighted scoring & lane-level prioritization per approach
+        # Weighted scoring & lane-level prioritization per approach using genuine SUMO waiting times
         for app in state.approaches:
-            est_wait = round((app.queue_len / 5.0) * 1.8, 1) if app.queue_len > 0 else 0.0
+            ana_item = analysis_by_approach.get(app.approach, {})
+            measured_wait_s = float(getattr(app, "avg_wait_s", 0.0))
+            if measured_wait_s <= 0.0 and "avg_wait_s" in ana_item:
+                measured_wait_s = float(ana_item.get("avg_wait_s", 0.0))
 
             # Normalize components
             norm_density = min(1.0, app.density / 60.0)
             norm_queue = min(1.0, app.queue_len / 50.0)
-            norm_wait = min(1.0, est_wait / 60.0)
+            norm_wait = min(1.0, measured_wait_s / 60.0)
             norm_count = min(1.0, app.vehicle_count / 40.0)
 
             # Base score formula: 0.35 * Density + 0.30 * Queue + 0.20 * Wait + 0.15 * Count
@@ -52,6 +60,7 @@ class SignalOptimizationAgent:
                 "direction": direction_key,
                 "score": final_score,
                 "queue_len_m": app.queue_len,
+                "avg_wait_s": round(measured_wait_s, 2),
                 "density_v_km": app.density,
                 "allocated_green_s": calculated_green,
                 "is_congested": is_congested,
@@ -76,7 +85,7 @@ class SignalOptimizationAgent:
 
         signal_mode = getattr(state.overview, "signal_mode", "paired_corridor")
 
-        exec_ms = max(1, int((time.time() - start_t) * 1000) + 11)
+        exec_ms = round((time.perf_counter() - start_t) * 1000.0, 3)
 
         if signal_mode == "one_by_one":
             reasoning = (

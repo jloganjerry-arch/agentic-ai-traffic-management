@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nodes>
+    <node id="J_CENTER" x="250.00" y="250.00" type="traffic_light"/>
+    <node id="N_END" x="250.00" y="500.00" type="dead_end"/>
+    <node id="S_END" x="250.00" y="0.00" type="dead_end"/>
+    <node id="E_END" x="500.00" y="250.00" type="dead_end"/>
+    <node id="W_END" x="0.00" y="250.00" type="dead_end"/>
+</nodes>

@@ -34,7 +34,8 @@ async def run_route_tests():
 
     agents = await get_agent_status()
     assert agents["source"] == "sumo_simulation"
-    assert len(agents["agents"]) == 4
+    assert len(agents["agents"]) == 5
+    assert agents["agents"][-1]["id"] == "agent-5"
     assert "pipeline_stage" in agents
 
     trends = await get_trends(window="15m")

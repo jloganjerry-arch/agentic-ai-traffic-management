@@ -60,7 +60,9 @@ class CameraTrafficProvider(TrafficStateProvider):
             ai_control_mode="Camera Ready Stub",
             signal_mode="paired_corridor",
             active_scenario=self._active_scenario,
-            scenario_impact=self._scenario_impact
+            scenario_impact=self._scenario_impact,
+            junction_occupancy=None,
+            safety_status="NOT_VERIFIABLE",
         )
 
         return TrafficState(

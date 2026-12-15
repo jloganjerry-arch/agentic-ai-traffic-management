@@ -1,0 +1,50 @@
+{
+  "scenario_id": "normal_urban",
+  "display_name": "Normal Urban Traffic",
+  "description": "Moderate off-peak heterogeneous Indian city flow with mild directional variation across all four approaches and periodic emergency vehicle passage.",
+  "duration_s": 3600,
+  "default_seed": 101,
+  "desired_speed_scale": 1.00,
+  "signal_timing": {
+    "ns_green_s": 30,
+    "ns_yellow_s": 3,
+    "all_red_s": 2,
+    "ew_green_s": 30,
+    "ew_yellow_s": 3
+  },
+  "vehicle_composition": {
+    "motorcycle": 0.27,
+    "scooter": 0.17,
+    "auto_rickshaw": 0.15,
+    "hatchback": 0.15,
+    "sedan": 0.10,
+    "suv": 0.07,
+    "bus": 0.05,
+    "truck": 0.04
+  },
+  "turning_proportions": {
+    "left": 0.23,
+    "straight": 0.54,
+    "right": 0.23
+  },
+  "demand_windows": [
+    {
+      "name": "steady_offpeak_early",
+      "start_s": 0,
+      "end_s": 1800,
+      "base_arrival_rate_veh_per_h": 1560,
+      "approach_weights": {"N_in": 0.28, "S_in": 0.24, "E_in": 0.25, "W_in": 0.23}
+    },
+    {
+      "name": "steady_offpeak_late",
+      "start_s": 1800,
+      "end_s": 3600,
+      "base_arrival_rate_veh_per_h": 1620,
+      "approach_weights": {"N_in": 0.25, "S_in": 0.27, "E_in": 0.24, "W_in": 0.24}
+    }
+  ],
+  "emergency_events": [
+    {"id": "emg_amb_1", "vtype": "ambulance", "depart_s": 960.0, "from": "S_in", "to": "N_out"},
+    {"id": "emg_fire_1", "vtype": "fire_engine", "depart_s": 2400.0, "from": "W_in", "to": "E_out"}
+  ]
+}

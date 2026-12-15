@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tlLogics>
+    <tlLogic id="J_CENTER" type="static" programID="0" offset="0">
+        <phase duration="35" state="gGGgrrrrgGGgrrrrrGrG" name="NS_GREEN"/>
+        <phase duration="3" state="yyyyrrrryyyyrrrrrrrr" name="NS_YELLOW"/>
+        <phase duration="2" state="rrrrrrrrrrrrrrrrrrrr" name="ALL_RED_NS_TO_EW"/>
+        <phase duration="35" state="rrrrgGGgrrrrgGGgGrGr" name="EW_GREEN"/>
+        <phase duration="3" state="rrrryyyyrrrryyyyrrrr" name="EW_YELLOW"/>
+        <phase duration="2" state="rrrrrrrrrrrrrrrrrrrr" name="ALL_RED_EW_TO_NS"/>
+    </tlLogic>
+</tlLogics>

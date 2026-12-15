@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "description": "Heterogeneous Indian urban vehicle catalog and modeling assumptions",
+    "model_note": "Parameters represent plausible urban engineering assumptions compatible with SUMO Krauss/LC2013 dynamics, not empirically calibrated roadside sensor data."
+  },
+  "categories": {
+    "two_wheelers": ["motorcycle", "scooter"],
+    "three_wheelers": ["auto_rickshaw"],
+    "four_wheelers": ["hatchback", "sedan", "suv"],
+    "heavy_vehicles": ["bus", "truck"],
+    "emergency_vehicles": ["ambulance", "fire_engine"]
+  },
+  "vehicles": {
+    "motorcycle": {"vClass": "motorcycle", "guiShape": "motorcycle", "length_m": 2.00, "width_m": 0.75, "max_speed_kmh": 60, "accel_ms2": 3.20, "decel_ms2": 4.80, "min_gap_m": 0.90, "color_name": "Orange"},
+    "scooter": {"vClass": "moped", "guiShape": "moped", "length_m": 1.85, "width_m": 0.70, "max_speed_kmh": 50, "accel_ms2": 2.60, "decel_ms2": 4.50, "min_gap_m": 0.85, "color_name": "Teal"},
+    "auto_rickshaw": {"vClass": "taxi", "guiShape": "rickshaw", "length_m": 2.65, "width_m": 1.35, "max_speed_kmh": 45, "accel_ms2": 2.10, "decel_ms2": 4.00, "min_gap_m": 1.10, "color_name": "Auto Yellow"},
+    "hatchback": {"vClass": "passenger", "guiShape": "passenger/hatchback", "length_m": 3.95, "width_m": 1.72, "max_speed_kmh": 60, "accel_ms2": 2.60, "decel_ms2": 4.50, "min_gap_m": 1.80, "color_name": "Cobalt Blue"},
+    "sedan": {"vClass": "passenger", "guiShape": "passenger/sedan", "length_m": 4.50, "width_m": 1.78, "max_speed_kmh": 63, "accel_ms2": 2.80, "decel_ms2": 4.50, "min_gap_m": 2.00, "color_name": "Silver White"},
+    "suv": {"vClass": "passenger", "guiShape": "passenger/wagon", "length_m": 4.75, "width_m": 1.88, "max_speed_kmh": 60, "accel_ms2": 2.50, "decel_ms2": 4.20, "min_gap_m": 2.20, "color_name": "Slate"},
+    "bus": {"vClass": "bus", "guiShape": "bus", "length_m": 10.80, "width_m": 2.50, "max_speed_kmh": 40, "accel_ms2": 1.25, "decel_ms2": 3.20, "min_gap_m": 2.80, "color_name": "Transit Green"},
+    "truck": {"vClass": "truck", "guiShape": "truck", "length_m": 7.80, "width_m": 2.45, "max_speed_kmh": 38, "accel_ms2": 1.15, "decel_ms2": 3.00, "min_gap_m": 3.00, "color_name": "Freight Brown"},
+    "ambulance": {"vClass": "emergency", "guiShape": "emergency", "length_m": 5.60, "width_m": 2.00, "max_speed_kmh": 75, "accel_ms2": 3.10, "decel_ms2": 5.00, "min_gap_m": 1.60, "color_name": "Emergency White"},
+    "fire_engine": {"vClass": "emergency", "guiShape": "firebrigade", "length_m": 8.40, "width_m": 2.48, "max_speed_kmh": 65, "accel_ms2": 1.85, "decel_ms2": 4.00, "min_gap_m": 2.20, "color_name": "Fire Crimson"}
+  }
+}

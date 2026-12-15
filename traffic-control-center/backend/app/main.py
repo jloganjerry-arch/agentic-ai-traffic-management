@@ -20,7 +20,8 @@ from app.websocket.live_feed import (
     manager,
     signals_manager,
     logs_manager,
-    heartbeat_manager
+    heartbeat_manager,
+    vehicles_manager,
 )
 from app.data_providers import get_provider
 from app.mqtt.mqtt_client import mqtt_client
@@ -28,6 +29,7 @@ from app.core.pipeline import pipeline
 from datetime import datetime
 import asyncio
 import json
+import time
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -64,10 +66,47 @@ async def run_pipeline_loop():
             logger.error(f"Error in pipeline loop step: {e}")
         await asyncio.sleep(3) # Periodic AI decision refresh every 3s
 
+async def run_vehicle_telemetry_loop():
+    """Streams real-time TraCI vehicle frames cleanly whenever SUMO advances a step."""
+    last_key = None
+    while True:
+        try:
+            if vehicles_manager.active_connections:
+                provider = get_provider()
+                state = await provider.get_current_state()
+                meta = getattr(state, "network_meta", {}) or {}
+                step_id = getattr(state.overview, "step_id", 0)
+                cur_key = (
+                    step_id,
+                    meta.get("config_id"),
+                    meta.get("is_paused"),
+                    meta.get("sim_speed"),
+                    state.overview.current_signal_phase,
+                )
+                if cur_key != last_key:
+                    last_key = cur_key
+                    await vehicles_manager.broadcast({
+                        "event": "vehicle_frame",
+                        "timestamp": datetime.now().isoformat(),
+                        "source": state.source,
+                        "confidence": state.confidence,
+                        "step_id": step_id,
+                        "sim_time_s": getattr(state.overview, "sim_time_s", 0.0),
+                        "network_meta": meta,
+                        "overview": state.overview.model_dump(),
+                        "approaches": [app.model_dump() for app in state.approaches],
+                        "signals": [sig.model_dump() for sig in state.signals],
+                        "vehicles": [v.model_dump() for v in getattr(state, "active_vehicles", [])],
+                    })
+        except Exception as e:
+            logger.warning(f"Vehicle WS loop warning: {e}")
+        await asyncio.sleep(0.10)
+
 @app.on_event("startup")
 async def startup_event():
     asyncio.create_task(run_signal_telemetry_loop())
     asyncio.create_task(run_pipeline_loop())
+    asyncio.create_task(run_vehicle_telemetry_loop())
 
 # Include Routers under both /api/v1 and /api
 for prefix in [settings.API_V1_STR, "/api"]:
@@ -145,20 +184,49 @@ async def websocket_heartbeat(websocket: WebSocket):
     logger.info("WebSocket /ws/heartbeat client connected")
     try:
         while True:
+            t0 = time.perf_counter()
             provider = get_provider()
             state = await provider.get_current_state()
+            telemetry_latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             await websocket.send_text(json.dumps({
                 "event": "heartbeat",
                 "timestamp": datetime.now().isoformat(),
                 "status": "ONLINE",
                 "source": state.source,
                 "confidence": state.confidence,
-                "latency_ms": 4
+                "latency_ms": telemetry_latency_ms
             }))
             await asyncio.sleep(1) # Connection health for top nav every 1s
     except WebSocketDisconnect:
         heartbeat_manager.disconnect(websocket)
         logger.info("WebSocket /ws/heartbeat client disconnected")
+
+@app.websocket("/ws/vehicles")
+async def websocket_vehicles(websocket: WebSocket):
+    await vehicles_manager.connect(websocket)
+    logger.info("WebSocket /ws/vehicles client connected")
+    try:
+        provider = get_provider()
+        state = await provider.get_current_state()
+        meta = getattr(state, "network_meta", {}) or {}
+        await websocket.send_text(json.dumps({
+            "event": "vehicle_frame",
+            "timestamp": datetime.now().isoformat(),
+            "source": state.source,
+            "confidence": state.confidence,
+            "step_id": getattr(state.overview, "step_id", 0),
+            "sim_time_s": getattr(state.overview, "sim_time_s", 0.0),
+            "network_meta": meta,
+            "overview": state.overview.model_dump(),
+            "approaches": [app.model_dump() for app in state.approaches],
+            "signals": [sig.model_dump() for sig in state.signals],
+            "vehicles": [v.model_dump() for v in getattr(state, "active_vehicles", [])],
+        }))
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        vehicles_manager.disconnect(websocket)
+        logger.info("WebSocket /ws/vehicles client disconnected")
 
 @app.websocket(settings.WS_PATH)
 async def websocket_endpoint(websocket: WebSocket):

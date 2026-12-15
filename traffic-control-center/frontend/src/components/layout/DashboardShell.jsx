@@ -1,21 +1,28 @@
 import React from 'react';
-import { TopNav } from './TopNav';
-import { SidebarCommandRail } from './SidebarCommandRail';
+import { SidebarNav } from './SidebarNav';
+import { TopBar } from './TopBar';
+import { SystemGuideModal } from './SystemGuideModal';
 import { useHeartbeatWebSocket } from '../../hooks/useHeartbeatWebSocket';
+import { useUIStore } from '../../store/uiStore';
 
 export function DashboardShell({ children }) {
-  // Subscribe to heartbeat WebSocket channel to maintain live top nav badges
   useHeartbeatWebSocket();
+  const { isGuideOpen, setGuideOpen } = useUIStore();
 
   return (
-    <div className="h-screen bg-[#0B1221] text-slate-100 flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200 overflow-hidden">
-      <TopNav />
-      <div className="flex flex-1 h-[calc(100vh-4rem)] overflow-hidden">
-        <SidebarCommandRail />
-        <main className="flex-1 h-full overflow-y-auto p-3 sm:p-5 space-y-6 max-w-[1850px] w-full mx-auto">
-          {children}
+    <div className="h-screen bg-[#11161D] text-[#F3F4F6] flex overflow-hidden font-sans">
+      <SidebarNav />
+
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <TopBar />
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6">
+          <div className="max-w-[1600px] w-full mx-auto space-y-6">
+            {children}
+          </div>
         </main>
       </div>
+
+      <SystemGuideModal isOpen={isGuideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }

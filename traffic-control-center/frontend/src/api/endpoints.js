@@ -1,4 +1,5 @@
 export const ENDPOINTS = {
+  SYSTEM_STATUS: '/system/status',
   OVERVIEW: '/overview',
   APPROACH: '/approach',
   SIGNALS: '/signals',
@@ -6,10 +7,16 @@ export const ENDPOINTS = {
   TRENDS: '/trends',
   DATASET_PREVIEW: '/dataset/preview',
   HARDWARE: '/hardware',
+  HARDWARE_OVERRIDE: '/hardware/override',
   LOGS: '/logs',
   DECISION: '/decision',
   PREDICTIONS: '/predictions',
+  SCENARIO: '/scenario',
   EMERGENCY_CORRIDOR: '/signals/emergency-corridor',
+  MANUAL_OVERRIDE: '/signals/manual-override',
   ADAPTIVE_MODE: '/signals/adaptive-mode',
   SIGNAL_MODE: '/signals/mode',
+  GLIDE: '/signals/glide',
+  SIMULATION_CONFIG: '/simulation/config',
+  SIMULATION_CONTROL: '/simulation/control',
 };

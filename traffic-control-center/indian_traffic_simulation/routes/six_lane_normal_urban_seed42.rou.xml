@@ -1,0 +1,219 @@
+<?xml version='1.0' encoding='utf-8'?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vehicle id="six_lane_normal_urban_seed42_0" type="motorcycle" depart="1.81" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_1" type="motorcycle" depart="3.73" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_2" type="auto_rickshaw" depart="5.29" departLane="best" departSpeed="max">
+        <route edges="N_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_3" type="auto_rickshaw" depart="6.39" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_4" type="motorcycle" depart="7.72" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_5" type="motorcycle" depart="9.72" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_6" type="motorcycle" depart="11.89" departLane="best" departSpeed="max">
+        <route edges="S_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_7" type="hatchback" depart="13.94" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_8" type="auto_rickshaw" depart="15.63" departLane="best" departSpeed="max">
+        <route edges="W_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_9" type="auto_rickshaw" depart="17.66" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_10" type="scooter" depart="19.55" departLane="best" departSpeed="max">
+        <route edges="N_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_11" type="scooter" depart="20.71" departLane="best" departSpeed="max">
+        <route edges="N_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_12" type="motorcycle" depart="22.51" departLane="best" departSpeed="max">
+        <route edges="S_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_13" type="hatchback" depart="23.89" departLane="best" departSpeed="max">
+        <route edges="W_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_14" type="scooter" depart="25.16" departLane="best" departSpeed="max">
+        <route edges="E_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_15" type="hatchback" depart="27.38" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_16" type="motorcycle" depart="29.42" departLane="best" departSpeed="max">
+        <route edges="W_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_17" type="bus" depart="30.86" departLane="best" departSpeed="max">
+        <route edges="N_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_18" type="scooter" depart="32.94" departLane="best" departSpeed="max">
+        <route edges="S_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_19" type="motorcycle" depart="35.06" departLane="best" departSpeed="max">
+        <route edges="S_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_20" type="suv" depart="36.78" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_21" type="auto_rickshaw" depart="38.32" departLane="best" departSpeed="max">
+        <route edges="N_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_22" type="hatchback" depart="39.49" departLane="best" departSpeed="max">
+        <route edges="N_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_23" type="scooter" depart="41.48" departLane="best" departSpeed="max">
+        <route edges="S_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_24" type="suv" depart="43.70" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_25" type="auto_rickshaw" depart="44.78" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_26" type="scooter" depart="46.16" departLane="best" departSpeed="max">
+        <route edges="E_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_27" type="motorcycle" depart="47.76" departLane="best" departSpeed="max">
+        <route edges="W_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_28" type="suv" depart="49.41" departLane="best" departSpeed="max">
+        <route edges="N_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_29" type="motorcycle" depart="50.82" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_30" type="auto_rickshaw" depart="52.77" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_31" type="bus" depart="53.85" departLane="best" departSpeed="max">
+        <route edges="S_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_32" type="motorcycle" depart="55.93" departLane="best" departSpeed="max">
+        <route edges="W_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_33" type="auto_rickshaw" depart="58.02" departLane="best" departSpeed="max">
+        <route edges="W_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_34" type="motorcycle" depart="59.17" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_35" type="suv" depart="60.79" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_36" type="hatchback" depart="62.35" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_37" type="hatchback" depart="63.65" departLane="best" departSpeed="max">
+        <route edges="S_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_38" type="motorcycle" depart="65.23" departLane="best" departSpeed="max">
+        <route edges="S_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_39" type="motorcycle" depart="66.69" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_40" type="suv" depart="67.84" departLane="best" departSpeed="max">
+        <route edges="E_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_41" type="hatchback" depart="69.90" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_42" type="auto_rickshaw" depart="71.22" departLane="best" departSpeed="max">
+        <route edges="N_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_43" type="motorcycle" depart="72.84" departLane="best" departSpeed="max">
+        <route edges="W_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_44" type="auto_rickshaw" depart="74.02" departLane="best" departSpeed="max">
+        <route edges="S_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_45" type="motorcycle" depart="75.94" departLane="best" departSpeed="max">
+        <route edges="E_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_46" type="motorcycle" depart="77.47" departLane="best" departSpeed="max">
+        <route edges="S_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_47" type="scooter" depart="78.76" departLane="best" departSpeed="max">
+        <route edges="S_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_48" type="suv" depart="80.12" departLane="best" departSpeed="max">
+        <route edges="W_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_49" type="sedan" depart="81.83" departLane="best" departSpeed="max">
+        <route edges="N_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_50" type="motorcycle" depart="84.02" departLane="best" departSpeed="max">
+        <route edges="W_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_51" type="motorcycle" depart="85.65" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_52" type="sedan" depart="87.16" departLane="best" departSpeed="max">
+        <route edges="W_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_53" type="truck" depart="88.76" departLane="best" departSpeed="max">
+        <route edges="S_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_54" type="scooter" depart="90.47" departLane="best" departSpeed="max">
+        <route edges="E_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_55" type="sedan" depart="92.66" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_56" type="suv" depart="93.79" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_57" type="motorcycle" depart="95.05" departLane="best" departSpeed="max">
+        <route edges="W_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_58" type="motorcycle" depart="96.81" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_59" type="hatchback" depart="98.90" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_60" type="bus" depart="100.46" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_61" type="scooter" depart="101.77" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_62" type="sedan" depart="103.61" departLane="best" departSpeed="max">
+        <route edges="S_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_63" type="truck" depart="104.77" departLane="best" departSpeed="max">
+        <route edges="S_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_64" type="bus" depart="105.92" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_65" type="motorcycle" depart="108.01" departLane="best" departSpeed="max">
+        <route edges="W_in E_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_66" type="truck" depart="110.05" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_67" type="scooter" depart="111.87" departLane="best" departSpeed="max">
+        <route edges="N_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_68" type="motorcycle" depart="113.71" departLane="best" departSpeed="max">
+        <route edges="W_in N_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_69" type="hatchback" depart="114.90" departLane="best" departSpeed="max">
+        <route edges="E_in W_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_70" type="motorcycle" depart="116.80" departLane="best" departSpeed="max">
+        <route edges="N_in S_out" />
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_71" type="motorcycle" depart="118.44" departLane="best" departSpeed="max">
+        <route edges="W_in S_out" />
+    </vehicle>
+</routes>

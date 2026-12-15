@@ -9,6 +9,6 @@ export function useAgentStatus() {
       const res = await apiClient.get(ENDPOINTS.AGENTS);
       return res.data;
     },
-    refetchInterval: 1000,
+    refetchInterval: 2000,
   });
 }

@@ -1,0 +1,5 @@
+run_id,scenario_id,seed,controller,tripinfo_completed_trips,tripinfo_avg_waiting_time_s,tripinfo_avg_time_loss_s,tripinfo_avg_travel_time_s,step_mean_waiting_time_s,step_mean_time_loss_s,step_mean_halting_count,step_mean_est_agg_queue_m,step_mean_speed_kmh,step_throughput_veh,north_wait_s,south_wait_s,east_wait_s,west_wait_s,phase_mean_realized_green_ns_s,phase_mean_realized_green_ew_s,phase_completed_count,teleports,config_hash
+pilot__balanced__seed42__fixed_time,balanced,42,fixed_time,2400,15.56,25.756,55.112,3.918,17.534,9.775,73.315,25.683,2400,4.165,4.305,3.497,4.239,35.0,35.0,273,0,6b15b8d8e16a03c6
+pilot__balanced__seed42__adaptive_4agent,balanced,42,adaptive_4agent,2400,11.73,21.306,50.657,2.303,13.442,7.361,55.21,27.949,2400,2.609,2.813,2.785,2.726,22.507,22.015,402,0,b31d4cb1dd5c5a23
+pilot__balanced__seed43__fixed_time,balanced,43,fixed_time,2400,14.111,23.634,52.893,3.727,15.78,8.9,66.751,26.728,2400,3.801,4.355,4.098,3.764,35.0,35.0,273,0,4dcc6495d2cb2991
+pilot__balanced__seed43__adaptive_4agent,balanced,43,adaptive_4agent,2400,11.879,21.268,50.525,2.291,13.55,7.485,56.14,28.061,2400,2.612,2.705,2.602,2.968,22.493,21.94,400,0,5f5fc0ffa95d2396

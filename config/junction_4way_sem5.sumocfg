@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Corrected Semester 5 Validation Network Config (4-way incoming, standard passenger cars) -->
+<configuration>
+    <input>
+        <net-file value="junction_4way_sem5.net.xml"/>
+        <route-files value="../routes/routes_4way_sem5.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+</configuration>

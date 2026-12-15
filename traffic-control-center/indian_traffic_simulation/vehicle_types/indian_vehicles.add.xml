@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Heterogeneous Indian Urban Vehicle Definitions for SUMO 1.27.1 (Module 1)
+  Parameters represent plausible literature-inspired urban engineering assumptions
+  for Indian mixed traffic (distinct geometry, kinematics, acceleration, car-following tau,
+  and SUMO vClass/guiShape). They are NOT claimed as locally calibrated field telemetry.
+-->
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+
+    <!-- 1. Two-Wheelers -->
+    <vType id="motorcycle" vClass="motorcycle" guiShape="motorcycle"
+           length="2.00" width="0.75" height="1.15" minGap="0.90"
+           maxSpeed="16.67" accel="3.20" decel="4.80" emergencyDecel="7.50"
+           tau="1.00" sigma="0.45" speedFactor="normc(1.05,0.12,0.75,1.35)"
+           latAlignment="compact" color="1.0,0.55,0.0"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <vType id="scooter" vClass="moped" guiShape="moped"
+           length="1.85" width="0.70" height="1.10" minGap="0.85"
+           maxSpeed="13.89" accel="2.60" decel="4.50" emergencyDecel="7.00"
+           tau="1.00" sigma="0.45" speedFactor="normc(0.95,0.10,0.70,1.25)"
+           latAlignment="compact" color="0.0,0.82,0.78"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <!-- 2. Three-Wheelers -->
+    <vType id="auto_rickshaw" vClass="taxi" guiShape="rickshaw"
+           length="2.65" width="1.35" height="1.75" minGap="1.10"
+           maxSpeed="12.50" accel="2.10" decel="4.00" emergencyDecel="6.50"
+           tau="1.10" sigma="0.55" speedFactor="normc(0.90,0.12,0.65,1.15)"
+           latAlignment="nice" color="1.0,0.88,0.05"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <!-- 3. Four-Wheelers -->
+    <vType id="hatchback" vClass="passenger" guiShape="passenger/hatchback"
+           length="3.95" width="1.72" height="1.52" minGap="1.80"
+           maxSpeed="16.67" accel="2.60" decel="4.50" emergencyDecel="7.50"
+           tau="1.10" sigma="0.45" speedFactor="normc(1.00,0.10,0.75,1.25)"
+           color="0.22,0.55,0.95"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <vType id="sedan" vClass="passenger" guiShape="passenger/sedan"
+           length="4.50" width="1.78" height="1.48" minGap="2.00"
+           maxSpeed="17.50" accel="2.80" decel="4.50" emergencyDecel="7.80"
+           tau="1.15" sigma="0.40" speedFactor="normc(1.02,0.10,0.75,1.30)"
+           color="0.82,0.86,0.92"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <vType id="suv" vClass="passenger" guiShape="passenger/wagon"
+           length="4.75" width="1.88" height="1.78" minGap="2.20"
+           maxSpeed="16.67" accel="2.50" decel="4.20" emergencyDecel="7.50"
+           tau="1.20" sigma="0.45" speedFactor="normc(0.98,0.10,0.75,1.25)"
+           color="0.35,0.42,0.52"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <!-- 4. Heavy Vehicles -->
+    <vType id="bus" vClass="bus" guiShape="bus"
+           length="10.80" width="2.50" height="3.15" minGap="2.80"
+           maxSpeed="11.11" accel="1.25" decel="3.20" emergencyDecel="5.50"
+           tau="1.45" sigma="0.40" speedFactor="normc(0.85,0.08,0.65,1.05)"
+           color="0.12,0.68,0.32"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <vType id="truck" vClass="truck" guiShape="truck"
+           length="7.80" width="2.45" height="3.20" minGap="3.00"
+           maxSpeed="10.56" accel="1.15" decel="3.00" emergencyDecel="5.20"
+           tau="1.50" sigma="0.45" speedFactor="normc(0.82,0.08,0.65,1.02)"
+           color="0.62,0.40,0.22"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <!-- 5. Emergency Vehicles -->
+    <vType id="ambulance" vClass="emergency" guiShape="emergency"
+           length="5.60" width="2.00" height="2.45" minGap="1.60"
+           maxSpeed="20.83" accel="3.10" decel="5.00" emergencyDecel="8.50"
+           tau="1.00" sigma="0.25" speedFactor="normc(1.18,0.06,1.00,1.35)"
+           color="1.0,0.98,0.98"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+    <vType id="fire_engine" vClass="emergency" guiShape="firebrigade"
+           length="8.40" width="2.48" height="3.30" minGap="2.20"
+           maxSpeed="18.06" accel="1.85" decel="4.00" emergencyDecel="6.50"
+           tau="1.10" sigma="0.25" speedFactor="normc(1.12,0.05,0.95,1.28)"
+           color="0.92,0.10,0.12"
+           carFollowModel="Krauss" laneChangeModel="LC2013"/>
+
+</additional>

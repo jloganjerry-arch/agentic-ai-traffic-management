@@ -1,0 +1,387 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{times}
+\usepackage{url}
+
+% Suppress running headers and page numbers to match reference format
+\pagestyle{empty}
+
+% Helper to center the second row of authors cleanly in IEEEtran
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
+\begin{document}
+
+\title{Agentic AI-Driven Multi-Agent System for Intelligent Traffic Management}
+
+\author{
+\IEEEauthorblockN{Jeevaharan K}
+\IEEEauthorblockA{\textit{Department of Computer Networking}\\
+PSG Polytechnic College\\
+Coimbatore, Tamil Nadu, India\\
+{[Institutional Email -- To Be Confirmed]}}
+\and
+\IEEEauthorblockN{Manikandan D}
+\IEEEauthorblockA{\textit{Department of Computer Networking}\\
+PSG Polytechnic College\\
+Coimbatore, Tamil Nadu, India\\
+{[Institutional Email -- To Be Confirmed]}}
+\and
+\IEEEauthorblockN{Yogeshwaran P}
+\IEEEauthorblockA{\textit{Department of Computer Networking}\\
+PSG Polytechnic College\\
+Coimbatore, Tamil Nadu, India\\
+{[Institutional Email -- To Be Confirmed]}}
+\linebreakand
+\IEEEauthorblockN{Krishnaa Subramani}
+\IEEEauthorblockA{\textit{Department of Computer Networking}\\
+PSG Polytechnic College\\
+Coimbatore, Tamil Nadu, India\\
+{[Institutional Email -- To Be Confirmed]}}
+\and
+\IEEEauthorblockN{Logan Jerry J}
+\IEEEauthorblockA{\textit{Department of Computer Networking}\\
+PSG Polytechnic College\\
+Coimbatore, Tamil Nadu, India\\
+{[Institutional Email -- To Be Confirmed]}}
+}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+Conventional fixed-time traffic signal controllers struggle with directional demand asymmetry and non-stationary peak surges, resulting in avoidable vehicular waiting times, fuel-wasting speed fluctuations, and intersection queue spillback. This study presents an end-to-end Agentic AI-driven four-agent traffic signal control architecture that couples microscopic traffic simulation (Eclipse SUMO 1.27.1 via TraCI) with a structured Monitoring--Analysis--Optimization--Supervisor decision pipeline, Green Link Determining (GLIDE)-inspired dynamic phase timing, and synchronized MQTT-based edge communication targeting ESP32 controllers. A unified six-phase signal sequence with deterministic 3~s yellow and 2~s all-red clearance intervals eliminates phase-skipping conflicts across simulation and control layers. In software-level MQTT and Mosquitto verification, command deduplication, unique \texttt{command\_id} correlation, actual round-trip latency measurement, heartbeat tracking, and a 15~s communication-loss failsafe watchdog were implemented, while physical ESP32 hardware actuation and junction-internal collision checking (\texttt{collision.check-junctions = false}) remain unverified. Across 90 paired SUMO runs ($3\text{ scenarios} \times 3\text{ controllers} \times 10\text{ random seeds}$) with strict vehicle conservation and zero teleports, the four-agent adaptive controller reduced complete-trip waiting time by 19.46\% (balanced), 71.23\% (unequal), and 13.31\% (peak surge) relative to an uncalibrated 35~s/35~s fixed-time baseline ($p < 0.000001$). Against a scenario-calibrated Webster fixed-time baseline, the adaptive controller significantly outperformed during non-stationary peak surges ($-6.68\%$ trip wait, $p = 0.001883$; $-10.80\%$ time loss, $p = 0.000021$), whereas calibrated Webster timing retained superiority under stationary unequal demand ($+45.39\%$ adaptive wait penalty, $p = 0.000001$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Adaptive Traffic Signal Control, Multi-Agent Systems, SUMO, TraCI, GLIDE Timing, Webster's Method, MQTT Protocol, ESP32 Failsafe.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Rapid urban motorization places severe strain on isolated signalized intersections, where static pre-timed phase schedules cannot accommodate shifting directional splits or sudden rush-hour demand waves~\cite{bib1}. Under conventional fixed-time operation, unused green intervals are wasted on empty approaches while opposing queues grow unchecked, inflating stopped delay, intersection time loss, and corridor emissions~\cite{bib1},~\cite{bib2}. Responsive signalization addresses these losses by adjusting green durations continuously to observed vehicle arrivals and queue accumulation~\cite{bib3}--\cite{bib5}.
+
+Deploying intelligent signal control reliably raises three engineering challenges beyond timing optimization itself. First, monolithic control scripts mix raw sensor polling, heuristic timing arithmetic, and phase-actuation logic, obscuring policy bounds and complicating safety verification~\cite{bib6},~\cite{bib7}. Second, research prototypes frequently compare adaptive algorithms only against uncalibrated fixed timers rather than mathematically tuned static splits such as Webster's minimum-delay formulation~\cite{bib2},~\cite{bib16}, leaving unclear whether gains stem from dynamic responsiveness or merely correcting poor static cycle splits. Third, bridging software simulation to low-cost microcontroller hardware via Internet of Things (IoT) messaging requires strict state synchronization, command correlation, and failsafe recovery under broker or wireless disconnection~\cite{bib14},~\cite{bib15}.
+
+To address these challenges, this paper designs, integrates, and rigorously evaluates an Agentic AI-driven multi-agent traffic signal control system implemented for a four-way signalized intersection. Using Eclipse SUMO~1.27.1~\cite{bib9} and the Traffic Control Interface (TraCI)~\cite{bib8} as a deterministic closed-loop plant, four specialized software agents---Monitoring, Analysis, Optimization, and Supervisor---execute every three simulation steps to compute demand-weighted corridor splits bounded by explicit policy guardrails. Second-by-second green progression is refined through GLIDE-style~\cite{bib5} platoon extension, gap-out termination, and opposing-queue truncation across a uniform six-phase signal program (\texttt{NS\_GREEN} $\rightarrow$ \texttt{NS\_YELLOW} $\rightarrow$ \texttt{ALL\_RED} $\rightarrow$ \texttt{EW\_GREEN} $\rightarrow$ \texttt{EW\_YELLOW} $\rightarrow$ \texttt{ALL\_RED}). In parallel, an event-deduplicated Mosquitto MQTT bridge and a 12-GPIO ESP32 firmware target implement correlated round-trip latency tracking and communication-loss watchdog recovery.
+
+Our key contributions are threefold: (1)~a modular four-agent decision pipeline coupled with GLIDE dynamic phase actuation and a unified six-phase clearance sequence enforcing zero conflicting green states; (2)~a synchronized backend-to-ESP32 MQTT communication contract featuring unique \texttt{command\_id} correlation, genuine round-trip latency logging, heartbeat monitoring, and a 15~s watchdog transitioning safely to \texttt{ALL\_RED} (software-side verified via Mosquitto; physical hardware pending); and (3)~a paired 90-run SUMO experimental evaluation spanning balanced, stationary asymmetric, and non-stationary peak-surge demands across 10 independent seeds against both uncalibrated fixed-time and scenario-calibrated Webster baselines~\cite{bib2}, validated under Holm-Bonferroni~\cite{bib18}, exact Wilcoxon signed-rank~\cite{bib19}, and $[0, 3600)\text{ s}$ common-window robustness checks.
+
+\section{Related Works}
+Research relevant to deployable intelligent signal control spans classical traffic-responsive systems, distributed multi-agent architectures, and IoT hardware synchronization protocols.
+
+\subsection{Classical and Adaptive Traffic Signal Control}
+Foundational fixed-time signal design relies on Webster's delay-minimization model~\cite{bib2} and Highway Capacity / Signal Timing guidelines~\cite{bib16}, which derive optimal cycle lengths and phase splits from stationary lane-group saturation flows and arrival ratios. While near-optimal under steady demands, fixed plans degrade rapidly when directional ratios shift~\cite{bib1}. Deployed adaptive systems overcome static limits through real-time detection: SCATS selects and adjusts splits across coordinated hierarchies using degree-of-saturation estimates~\cite{bib3}; SCOOT performs frequent incremental updates to splits, offsets, and cycle times from cyclic flow profiles~\cite{bib4}; and Singapore's GLIDE system adapts green intervals dynamically using loop occupancy, gap-out detection, and platoon extensions~\cite{bib5}. In analytical queue control, Varaiya's Max-Pressure policy~\cite{bib13} achieves throughput optimality in general networks using local queue-pressure differentials.
+
+\subsection{Multi-Agent Systems in Traffic Management}
+Viewing intersections and functional control stages as autonomous software agents enables separation of sensing, interpretation, decision, and constraint enforcement~\cite{bib6},~\cite{bib7}. Extensive surveys review reinforcement learning and multi-agent coordination for traffic signal control (MARL)~\cite{bib10}--\cite{bib12},~\cite{bib17}, where decentralized deep Q-networks and actor-critic agents learn timing policies directly in SUMO/TraCI environments~\cite{bib8},~\cite{bib9},~\cite{bib11}. However, systematic reviews note that learning-based controllers often suffer from non-stationarity, sparse safety guarantees, and inconsistent comparison against well-calibrated classical baselines~\cite{bib12},~\cite{bib17}.
+
+\subsection{IoT Middleware and Hardware Synchronization}
+Bridging supervisory traffic logic to roadside signal controllers requires lightweight, deterministic telemetry. MQTT~\cite{bib15} is widely adopted for urban IoT traffic prototypes due to low framing overhead, Quality of Service (QoS~1) delivery assurance, and Last Will and Testament (LWT) disconnect notification~\cite{bib14}. Zitouni et al.~\cite{bib14} modeled and evaluated MQTT-based urban traffic-light control, highlighting latency sensitivity and broker reliability as prerequisites for hardware-in-the-loop operation.
+
+\subsection{Synthesis and Research Gap}
+Although multi-agent SUMO controllers~\cite{bib11},~\cite{bib17} and MQTT signal prototypes~\cite{bib14} are well studied independently, student and prototype deployments frequently omit three methodological safeguards: (1)~strict parity against scenario-calibrated Webster static splits~\cite{bib2} alongside naive fixed-time baselines, (2)~paired multi-seed evaluation with family-wise error control~\cite{bib18} and common-window isolation against tail-drainage bias, and (3)~explicit audit separation between verified software protocol behavior and unverified physical hardware or internal-junction collision checks. This study closes those gaps transparently.
+
+\section{System Architecture}
+
+\subsection{Overview}
+The proposed platform organizes traffic sensing, multi-agent reasoning, and signal actuation into a three-layer architecture, illustrated in Fig.~\ref{fig1}. Layer~1 runs the microscopic SUMO~1.27.1 simulation and exposes second-by-second vehicle telemetry via TraCI subscriptions. Layer~2 executes the four-agent pipeline (Monitoring $\rightarrow$ Analysis $\rightarrow$ Optimization $\rightarrow$ Supervisor) paired with second-level GLIDE phase refinement. Layer~3 enforces the synchronized six-phase signal program in SUMO while publishing deduplicated JSON commands across a Mosquitto MQTT broker (:1883) to an ESP32 edge controller target and a FastAPI/React Cyber-Command operator dashboard.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_system_architecture.png}
+\caption{Three-layer system architecture integrating SUMO/TraCI simulation, the four-agent adaptive pipeline with GLIDE timing, and the MQTT/ESP32 control layer.}
+\label{fig1}
+\end{figure}
+
+\subsection{Multi-Agent Pipeline Components}
+Fig.~\ref{fig2} details the four sequential software agents and their binding to the six-phase signal state machine:
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_four_agent_pipeline.png}
+\caption{Four-agent sequential decision pipeline coupled to the synchronized six-phase signal sequence.}
+\label{fig2}
+\end{figure}
+
+\begin{enumerate}
+\item \textit{Agent 1 --- Traffic Monitoring Agent (\texttt{agent-1}):} Ingests raw \texttt{TrafficState} snapshots at each evaluation step and aggregates per-approach (North, South, East, West) vehicle counts, halting counts ($\text{speed} < 0.1\text{ m/s}$), spatial queue proxies, average speeds, measured vehicle waiting times, and edge densities (veh/km).
+\item \textit{Agent 2 --- Traffic Analysis Agent (\texttt{agent-2}):} Assigns approach congestion severity (\texttt{LOW}, \texttt{MEDIUM}, \texttt{HIGH}), ranks all four arms by $(\text{density}, \text{avg\_wait\_s}, \text{queue\_m})$, identifies the primary bottleneck direction, and emits structured reasoning summaries.
+\item \textit{Agent 3 --- Signal Optimization Agent (\texttt{agent-3}):} Evaluates a normalized four-factor congestion score per approach using genuine SUMO waiting times and computes corridor green allocations (\texttt{north\_south\_green}, \texttt{east\_west\_green}) with congested-lane priority boosting.
+\item \textit{Agent 4 --- Supervisor Agent (\texttt{agent-4}):} Validates proposed durations against explicit policy bounds ($10\text{ s} \le \text{green} \le 90\text{ s}$), checks emergency-preemption flags (none injected in Stage~4 passenger-car runs), and emits an authorization verdict (\texttt{APPROVED} or \texttt{REJECTED\_OUT\_OF\_BOUNDS}) with \texttt{executed\_on\_hardware} gating before updating pending cycle targets.
+\end{enumerate}
+
+\subsection{Closed-Loop Data Flow}
+Every 1.0~s simulation step, TraCI vehicle and edge subscriptions gather kinematic telemetry across incoming edges (\texttt{N\_in}, \texttt{S\_in}, \texttt{E\_in}, \texttt{W\_in}). At every third simulation step ($\text{step\_id} \bmod 3 = 1$), a \texttt{TrafficState} snapshot with unique \texttt{decision\_id} traverses Agents~1--4. Approved corridor durations update \texttt{pending\_ns\_green} and \texttt{pending\_ew\_green} without abruptly aborting active yellow or all-red intervals; they take effect at the next \texttt{NS\_GREEN} or \texttt{EW\_GREEN} entry and are continuously refined at 1~Hz by GLIDE rules via \texttt{traci.trafficlight.setPhaseDuration}.
+
+\subsection{Safety and Scope Constraints}
+To guarantee operational fairness and transparent safety reporting across all controllers, both baselines and the adaptive controller share an identical six-phase Traffic Light System (TLS) state machine incorporating deterministic 3.0~s yellow (\texttt{NS\_YELLOW}, \texttt{EW\_YELLOW}) and 2.0~s all-red (\texttt{ALL\_RED}) clearance phases (\texttt{sem5\_eval\_6phase}). Mutual exclusion is checked on every step via \texttt{NS\_LINK\_INDICES} ($\{0..3, 8..11\}$) and \texttt{EW\_LINK\_INDICES} ($\{4..7, 12..15\}$), verifying $\texttt{conflict\_green\_steps} = 0$. Crucially, in the audited Semester~5 system, no separate Agent~5 physical collision-prediction layer or live weather sensor feed is active; adaptive yellow extension based on live weather inputs is explicitly excluded from claims.
+
+\section{Methodology and Algorithms}
+The control methodology targets four engineering objectives: (1)~responsive adaptation to directional asymmetry and non-stationary traffic surges, (2)~strict intergreen safety preservation without phase-skipping artifacts, (3)~bounded cycle governance preventing opposing-corridor starvation, and (4)~mathematically consistent static benchmarking via constrained Webster timing.
+
+\subsection{Multi-Factor Congestion Scoring and Corridor Split}
+For each incoming approach $a \in \{\text{N}, \text{S}, \text{E}, \text{W}\}$ at pipeline evaluation step $k$, Agent~3 normalizes four SUMO-derived telemetry terms---density $D_a$ (veh/km), stage-2 approach queue proxy $Q_a = 5.0\,H_a$ (m), genuine mean waiting time $W_a$ (s), and active approach vehicle count $N_a$---according to~(1):
+\begin{equation}
+\tilde{D}_a = \min\!\left(1, \frac{D_a}{60}\right),\;\; \tilde{Q}_a = \min\!\left(1, \frac{Q_a}{50}\right),\;\; \tilde{W}_a = \min\!\left(1, \frac{W_a}{60}\right),\;\; \tilde{N}_a = \min\!\left(1, \frac{N_a}{40}\right)
+\end{equation}
+A convex combination weights spatial density and queue accumulation most heavily while incorporating delay and volume in~(2):
+\begin{equation}
+S_a = 0.35\,\tilde{D}_a + 0.30\,\tilde{Q}_a + 0.20\,\tilde{W}_a + 0.15\,\tilde{N}_a
+\end{equation}
+Approaches experiencing severe queue formation ($Q_a \ge 25.0\text{ m}$) or elevated density ($D_a \ge 35.0\text{ veh/km}$) receive an explicit priority boost $\mathbb{I}_{\text{cong}}(a)$ clamped to unit range in~(3):
+\begin{equation}
+S'_a = \text{round}_2\!\left(\min\!\left(1.0,\; S_a + 0.25 \cdot \mathbb{I}\!\left[Q_a \ge 25.0 \lor D_a \ge 35.0\right]\right)\right)
+\end{equation}
+Approach target green durations $g_a$ and paired corridor allocations are then derived in~(4):
+\begin{equation}
+g_a = \max\!\left(15,\; \min\!\left(75,\; \lfloor 15 + 50\,S'_a \rfloor\right)\right),\quad g_{\text{NS}} = \max(g_{\text{N}}, g_{\text{S}}),\quad g_{\text{EW}} = \max(g_{\text{E}}, g_{\text{W}})
+\end{equation}
+Supervisor Agent~4 validates $10 \le g_{\text{NS}}, g_{\text{EW}} \le 90\text{ s}$ before authorizing \texttt{pending\_ns\_green} and \texttt{pending\_ew\_green}, which are clamped to $[15, 65]\text{ s}$ when instantiated at green-phase onset.
+
+\subsection{GLIDE Dynamic Phase Control and Queue Metric}
+During every 1.0~s step within \texttt{NS\_GREEN} or \texttt{EW\_GREEN}, the controller counts active-corridor vehicles ($V_{\text{act}}$), active halted vehicles ($H_{\text{act}}$), approaching vehicles ($A_{\text{act}} = \max(0, V_{\text{act}} - H_{\text{act}})$), opposing vehicles ($V_{\text{opp}}$), and opposing halted vehicles ($H_{\text{opp}}$). Given elapsed green $t_{\text{el}}$ and remaining scheduled green $t_{\text{rem}}$, the dynamic demand requirement is computed in~(5):
+\begin{equation}
+r_{\text{need}} = \text{clip}\!\left(\lfloor 2.0\,H_{\text{act}} + 1.5\,A_{\text{act}} + 4 \rceil,\; \max(0, 15 - t_{\text{el}}),\; \max(0, 65 - t_{\text{el}})\right)
+\end{equation}
+When approaching platoons near phase expiry ($t_{\text{rem}} \le 8\text{ s}$) and opposing queues remain bounded, a single 4~s extension fires per green phase under~(6):
+\begin{equation}
+\left(A_{\text{act}} \ge 2 \lor V_{\text{act}} \ge 3\right) \land \left(t_{\text{el}} + 4 \le 65\right) \land \left(H_{\text{opp}} < 8\right) \implies t_{\text{rem}} \leftarrow t_{\text{rem}} + 4
+\end{equation}
+Otherwise, once minimum green (15~s) elapses, the controller executes early gap-out ($t_{\text{rem}} \leftarrow 2\text{ s}$ if $V_{\text{act}} = 0$ and $V_{\text{opp}} + H_{\text{opp}} > 0$), opposing-queue truncation (if $H_{\text{opp}} \ge 5$ and $t_{\text{rem}} > 6\text{ s}$), or smooth demand recalculation (if $r_{\text{need}} < t_{\text{rem}} - 2$). For step-level evaluation in \texttt{traffic\_eval\_step.csv}, aggregate intersection queue length is defined in~(7) as the spatial spacing sum of halted incoming vehicles ($\text{speed} < 0.1\text{ m/s}$):
+\begin{equation}
+\hat{Q}_{\text{agg}}(t) = \sum_{v \in \mathcal{V}_{\text{in}}(t),\; v_{\text{spd}} < 0.1} \left(L_v + g^{\min}_v\right)
+\end{equation}
+Because SUMO's default passenger car uses length $L_v = 5.0\text{ m}$ and minimum gap $g^{\min}_v = 2.5\text{ m}$, $\hat{Q}_{\text{agg}}(t)$ equals 7.5~m per halted vehicle and is explicitly defined as an estimated halted-vehicle spacing aggregate rather than a physical inductive-loop length measurement.
+
+\subsection{Constrained Webster Baseline Calibration}
+To benchmark against a principled traffic-engineering baseline rather than only an arbitrary timer, scenario-calibrated static plans (\texttt{webster\_fixed}) were computed using Webster's optimal cycle formulation~\cite{bib2} in~(8):
+\begin{equation}
+C_0 = \frac{1.5\,L + 5}{1 - Y},\qquad Y = \sum_{i \in \{\text{NS},\text{EW}\}} \frac{q_{\text{crit},i}}{S_{\text{eff}}}
+\end{equation}
+On the two-lane approaches of \texttt{junction\_4way\_sem5.net.xml}, unopposed SUMO steady-state discharge is $2940\text{ veh/h}$, yielding an effective shared-lane permissive left-turn saturation flow $S_{\text{eff}} = 2940 \times 0.85 = 2500\text{ veh/h}$. With $L = 10\text{ s}$ total lost intergreen time per cycle ($2 \times (3\text{ s} + 2\text{ s})$) and minimum green bounds $g_i \in [15, 65]\text{ s}$ ($C_{\min} = 40\text{ s}$), constrained integer delay minimization over the 3600~s demand profiles resolved earlier cycle inconsistencies and produced: \texttt{balanced} ($q_{\text{crit}} = 600/600\text{ veh/h}$, $Y = 0.480$, unconstrained $C_0 = 38.46\text{ s}$) $\rightarrow$ 15~s/15~s ($C = 40\text{ s}$); \texttt{unequal} ($q_{\text{crit}} = 900/300\text{ veh/h}$, $Y = 0.480$) $\rightarrow$ 35~s/15~s ($C = 60\text{ s}$); and \texttt{peak\_surge} ($q_{\text{crit}} = 800/575\text{ veh/h}$, $Y = 0.550$, $C_0 = 44.44\text{ s}$) $\rightarrow$ 20~s/15~s ($C = 45\text{ s}$).
+
+\subsection{Control Algorithms}
+Algorithms~1 and~2 summarize the four-agent evaluation cadence and GLIDE phase refinement loop executed during every \texttt{adaptive\_4agent} simulation run.
+
+\begin{figure}[!t]
+\centering
+\scriptsize
+\begin{tabular}{p{0.94\columnwidth}}
+\toprule
+\textbf{Algorithm 1:} Four-Agent Adaptive Pipeline \& Phase Staging \\
+\midrule
+\textit{Input:} TraCI step telemetry; active phase $p$; step index $k$ \\
+\textit{Output:} Updated pending corridor greens $(g_{\text{NS}}^*, g_{\text{EW}}^*)$, MQTT dispatch flag \\
+1. \textbf{if} $k \bmod 3 == 1$ \textbf{then} \\
+2. \hspace{0.8em} Build \texttt{TrafficState} snapshot with unique \texttt{decision\_id} \\
+3. \hspace{0.8em} \texttt{mon\_res} $\leftarrow$ Agent 1 (\texttt{process\_state}) across N, S, E, W approaches \\
+4. \hspace{0.8em} \texttt{ana\_res} $\leftarrow$ Agent 2 (\texttt{analyze\_patterns}) ranking density, wait, queue \\
+5. \hspace{0.8em} \texttt{opt\_res} $\leftarrow$ Agent 3 (\texttt{compute\_timing\_plan}) via Eqs.~(1)--(4) \\
+6. \hspace{0.8em} \texttt{sup\_res} $\leftarrow$ Agent 4 (\texttt{evaluate\_and\_dispatch}) checking $[10, 90]$~s bounds \\
+7. \hspace{0.8em} \textbf{if} \texttt{sup\_res.executed\_on\_hardware} == \texttt{True} \textbf{then} \\
+8. \hspace{1.6em} \texttt{pending\_ns\_green} $\leftarrow$ \texttt{sup\_res.approved\_green\_ns} \\
+9. \hspace{1.6em} \texttt{pending\_ew\_green} $\leftarrow$ \texttt{sup\_res.approved\_green\_ew} \\
+10. \textbf{upon} entry to \texttt{NS\_GREEN} (or \texttt{EW\_GREEN}) \textbf{do} \\
+11. \hspace{0.8em} Clamp \texttt{pending\_green} to $[15, 65]$~s; call \texttt{setPhaseDuration} \\
+\bottomrule
+\end{tabular}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\scriptsize
+\begin{tabular}{p{0.94\columnwidth}}
+\toprule
+\textbf{Algorithm 2:} GLIDE-Inspired Dynamic Phase Control Loop \\
+\midrule
+\textit{Input:} Active green phase, $t_{\text{el}}$, $t_{\text{rem}}$, \texttt{glide\_ext\_applied} \\
+\textit{Output:} Adjusted remaining green $t'_{\text{rem}}$ via TraCI \\
+1. Compute $V_{\text{act}}, H_{\text{act}}, A_{\text{act}}, V_{\text{opp}}, H_{\text{opp}}$ from current TraCI step \\
+2. Compute bounded demand $r_{\text{need}}$ via Eq.~(5) \\
+3. \textbf{if} $(A_{\text{act}} \ge 2 \lor V_{\text{act}} \ge 3) \land t_{\text{rem}} \le 8 \land \neg\texttt{glide\_ext\_applied}$ \textbf{then} \\
+4. \hspace{0.8em} \textbf{if} $(t_{\text{el}} + 4 \le 65) \land (H_{\text{opp}} < 8)$ \textbf{then} $t'_{\text{rem}} \leftarrow t_{\text{rem}} + 4$; flag $\leftarrow$ \texttt{True} \\
+5. \textbf{else if} $V_{\text{act}} == 0 \land t_{\text{el}} \ge 15 \land (V_{\text{opp}} > 0 \lor H_{\text{opp}} > 0) \land t_{\text{rem}} > 2$ \textbf{then} \\
+6. \hspace{0.8em} Set $t'_{\text{rem}} \leftarrow 2$ (gap-out termination) \\
+7. \textbf{else if} $H_{\text{opp}} \ge 5 \land t_{\text{el}} \ge 15 \land t_{\text{rem}} > 6$ \textbf{then} \\
+8. \hspace{0.8em} Set $t'_{\text{rem}} \leftarrow \max(3, \min(t_{\text{rem}} - 4, \max(4, 16 - 2H_{\text{opp}})))$ \\
+9. \textbf{else if} $r_{\text{need}} < t_{\text{rem}} - 2 \land t_{\text{el}} \ge 15$ \textbf{then} \\
+10. \hspace{0.8em} Set $t'_{\text{rem}} \leftarrow \min(t_{\text{rem}} - 1, \max(r_{\text{need}}, t_{\text{rem}} - 5))$ \\
+11. \textbf{if} $t'_{\text{rem}}$ updated \textbf{then} call \texttt{traci.trafficlight.setPhaseDuration} \\
+\bottomrule
+\end{tabular}
+\end{figure}
+
+\section{Implementation and Hardware Integration}
+The software stack comprises a Python~3 / FastAPI backend (\texttt{main.py}) streaming 1~Hz authoritative signal telemetry (\texttt{/ws/signals}) and 3~s pipeline decisions to a React~18 / Tailwind CSS / Recharts / React-Three-Fiber operator dashboard (``Cyber-Command~2.0''). For physical edge deployment readiness, Stage~3 unified all MQTT communication between \texttt{HardwareMQTTClient} (\texttt{mqtt\_client.py}) and the ESP32 Dev Module firmware (\texttt{esp32\_traffic\_controller.ino}) through a local Mosquitto broker on port~1883, as shown in Fig.~\ref{fig3}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig3_mqtt_esp32_bridge.png}
+\caption{Synchronized MQTT messaging and ESP32 failsafe bridge across Mosquitto (:1883) with software-verified topics and 12-pin GPIO mapping.}
+\label{fig3}
+\end{figure}
+
+Key protocol remediations verified at the software and Mosquitto protocol level include:
+\begin{itemize}
+\item \textit{Single Authoritative Topic \& Deduplication:} Phase commands publish once per transition (or every 4.0~s keepalive) under QoS~1 to \texttt{traffic/signals/control} with normalized identifiers (\texttt{WE\_GREEN} mapped to \texttt{EW\_GREEN}) and sequential \texttt{command\_id} (\texttt{CMD-YYYYMMDD-HHMMSS-NNNNN}). The firmware rejects duplicate \texttt{command\_id} execution while still returning a clean ACK.
+\item \textit{Correlated ACK \& Genuine RTT:} Pending commands are indexed in a thread-safe correlation map with \texttt{time.perf\_counter()} dispatch timestamps. Upon receiving a genuine ESP32 response on \texttt{traffic/esp32/ack}, actual round-trip latency $\text{RTT} = (t_{\text{ack}} - t_{\text{tx}}) \times 1000\text{ ms}$ is computed, replacing earlier hardcoded delays; unacknowledged commands expire after 5.0~s (\texttt{ack\_timeout\_count}).
+\item \textit{12-Pin GPIO Verification \& Watchdog Failsafe:} Firmware drives 12 output pins---North~(25, 26, 27), South~(32, 33, 14), East~(13, 23, 22), and West~(21, 19, 18) for R/Y/G---and executes \texttt{digitalRead()} consistency checks ($g+y+r = 1$ per approach and $\neg(\text{NS\_G} \land \text{EW\_G})$). Heartbeats publish every 2.0~s on \texttt{traffic/system/heartbeat} with an MQTT Last Will and Testament (LWT) \texttt{OFFLINE} payload. If communication silence exceeds 15000~ms, the non-blocking watchdog transitions any active green phase through a mandatory 3000~ms yellow clearance before latching \texttt{ALL\_RED}.
+\end{itemize}
+
+\textit{Limitation on Hardware Evidence:} While backend test suites (\texttt{backend/app/tests/}, comprising 13 test modules) and Stage~3 Mosquitto broker protocol verification checks executed in software, \textbf{physical ESP32 hardware bench execution was not performed} and is reported strictly as \textbf{NOT VERIFIED}.
+
+\section{Result and Evaluation}
+
+\subsection{Experimental Setup and Integrity Audit}
+All experiments executed deterministically on Eclipse SUMO~1.27.1 over the remediated four-way passenger-car network (\texttt{junction\_4way\_sem5.net.xml}, two 189.60~m lanes per approach, 13.89~m/s speed limit, \texttt{step-length} = 1.0~s). Three scenarios were generated via \texttt{scenario\_generator.py}:
+\begin{itemize}
+\item \texttt{balanced}: 2,400 trips over 0--3600~s (uniform 25\% per arm, 1.5~s period).
+\item \texttt{unequal}: 2,400 trips over 0--3600~s (75\% NS major arterial: 37.5\%~N / 37.5\%~S; 25\% EW cross street: 12.5\%~E / 12.5\%~W).
+\item \texttt{peak\_surge}: 2,600 trips over 0--3600~s comprising warm-up (0--900~s, 0.5~veh/s uniform), surge (900--2100~s, 1.25~veh/s weighted 35\%~N, 30\%~S, 20\%~E, 15\%~W), and recovery (2100--3600~s, $\sim$0.433~veh/s uniform).
+\end{itemize}
+
+To preserve strict separation from pilot development (seeds 42 and 43), final evaluation used 10 new paired random seeds (\texttt{101, 202, 303, 404, 505, 606, 707, 808, 909, 1010}) across all three controllers (\texttt{fixed\_time} 35~s/35~s, \texttt{webster\_fixed}, and \texttt{adaptive\_4agent}), yielding 90 completed runs (540 verified output artifacts; 2,684.6~s total wall execution time). All 30 paired $(\text{scenario}, \text{seed})$ triplets shared identical network SHA-256 hashes, route SHA-256 hashes, six-phase TLS structure, and completion-until-empty stopping ($\texttt{final\_running} = 0$). Zero null values, zero duplicate steps, 100\% vehicle conservation (2,400 or 2,600 completed trips), $\texttt{conflict\_green\_steps} = 0$, exact 3.0~s yellow / 2.0~s all-red durations, 0~teleports, and 0~SUMO \texttt{summary.xml} collisions were recorded.
+
+\textit{Collision-Detection Methodological Caveat:} Inspection of \texttt{experiment\_runner.py} and echoed \texttt{<sumoConfiguration>} blocks across all 90 runs confirms SUMO ran with default \texttt{collision.action = "teleport"}, \texttt{ignore-accidents = false}, \texttt{collision.mingap-factor = -1}, and \textbf{\texttt{collision.check-junctions = false}}. Thus, zero longitudinal edge rear-end collisions were verified, whereas \textbf{internal intersection-box collisions were NOT VERIFIED} by SUMO's detector.
+
+\subsection{Complete-Trip Performance and Paired Statistical Audit}
+Fig.~\ref{fig4} and Table~I present the primary complete-trip (\texttt{tripinfo.xml}) and full-run step metrics across the 90 runs, accompanied by paired two-tailed $t$-tests ($\text{df}=9$), Cohen's $d_z$, post-hoc Holm-Bonferroni~\cite{bib18} family-wise corrections ($p_{\text{Holm18}}$ across 18 tripinfo tests; $p_{\text{Holm60}}$ across all 60 audited comparisons), and exact two-sided Wilcoxon signed-rank tests~\cite{bib19} ($2^{10}=1024$ sign permutations, minimum $p = 0.001953$). Note that \texttt{final\_eval\_paired\_statistics.csv} stores unadjusted parametric $p$-values; Holm and Wilcoxon adjustments were verified separately in \texttt{task3\_full\_60test\_correction\_verification.csv} with 100\% concordance (15/18 primary tripinfo tests and 53/60 overall tests significant across all criteria).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig4_tripinfo_comparison.png}
+\caption{Complete-trip waiting time (left) and travel time (right) means $\pm$ 1~SD across all scenarios and controllers ($n = 10$ paired seeds per bar).}
+\label{fig4}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Paired Statistical Comparison of \texttt{adaptive\_4agent} vs. Static Baselines ($n = 10$ Seeds, $\text{df} = 9$)}
+\label{tab1}
+\scriptsize
+\begin{tabular}{@{}lllccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Baseline ($B$)} & \textbf{Metric (\texttt{tripinfo})} & \textbf{Mean: $B \rightarrow$ Adapt} & \textbf{Diff (\% Chg)} & \textbf{95\% CI of Diff} & \textbf{$t$ ($d_z$)} & \textbf{Raw $p$ [Wilcoxon $p$]} \\
+\midrule
+\texttt{balanced} & \texttt{fixed\_time} & Trip Wait (s) & 15.186 $\rightarrow$ \textbf{12.231} & $-2.955$ ($-19.46\%$) & $[-3.230, -2.680]$ & $-24.31$ ($-7.69$) & $<10^{-6}$ [0.00195] \\
+\texttt{balanced} & \texttt{fixed\_time} & Trip Loss (s) & 25.149 $\rightarrow$ \textbf{21.972} & $-3.177$ ($-12.63\%$) & $[-3.587, -2.767]$ & $-17.53$ ($-5.54$) & $<10^{-6}$ [0.00195] \\
+\texttt{balanced} & \texttt{fixed\_time} & Trip Travel (s) & 54.476 $\rightarrow$ \textbf{51.300} & $-3.176$ ($-5.83\%$) & $[-3.584, -2.768]$ & $-17.62$ ($-5.57$) & $<10^{-6}$ [0.00195] \\
+\texttt{balanced} & \texttt{webster} & Trip Wait (s) & 12.719 $\rightarrow$ 12.231 & $-0.489$ ($-3.84\%$) & $[-1.041, +0.063]$ & $-2.00$ ($-0.63$) & \textbf{0.0762 NS} [0.1309] \\
+\texttt{balanced} & \texttt{webster} & Trip Loss (s) & 23.520 $\rightarrow$ \textbf{21.972} & $-1.548$ ($-6.58\%$) & $[-2.460, -0.635]$ & $-3.84$ ($-1.21$) & 0.00398 [0.00195] \\
+\texttt{balanced} & \texttt{webster} & Trip Travel (s) & 52.846 $\rightarrow$ \textbf{51.300} & $-1.546$ ($-2.93\%$) & $[-2.458, -0.633]$ & $-3.83$ ($-1.21$) & 0.00401 [0.00195] \\
+\midrule
+\texttt{unequal} & \texttt{fixed\_time} & Trip Wait (s) & 59.333 $\rightarrow$ \textbf{17.070} & $-42.263$ ($-71.23\%$) & $[-44.271, -40.255]$ & $-47.61$ ($-15.06$) & $<10^{-6}$ [0.00195] \\
+\texttt{unequal} & \texttt{fixed\_time} & Trip Loss (s) & 91.162 $\rightarrow$ \textbf{30.833} & $-60.329$ ($-66.18\%$) & $[-63.699, -56.958]$ & $-40.49$ ($-12.80$) & $<10^{-6}$ [0.00195] \\
+\texttt{unequal} & \texttt{fixed\_time} & Trip Travel (s) & 120.497 $\rightarrow$ \textbf{60.169} & $-60.328$ ($-50.07\%$) & $[-63.703, -56.953]$ & $-40.43$ ($-12.79$) & $<10^{-6}$ [0.00195] \\
+\texttt{unequal} & \texttt{webster} & Trip Wait (s) & \textbf{11.741} $\rightarrow$ 17.070 & $+5.329$ ($+45.39\%$) & $[+4.320, +6.338]$ & $+11.95$ ($+3.78$) & $10^{-6}$ [0.00195] \\
+\texttt{unequal} & \texttt{webster} & Trip Loss (s) & \textbf{21.702} $\rightarrow$ 30.833 & $+9.131$ ($+42.08\%$) & $[+7.240, +11.023]$ & $+10.92$ ($+3.45$) & $2\cdot10^{-6}$ [0.00195] \\
+\texttt{unequal} & \texttt{webster} & Trip Travel (s) & \textbf{51.035} $\rightarrow$ 60.169 & $+9.133$ ($+17.90\%$) & $[+7.240, +11.027]$ & $+10.91$ ($+3.45$) & $2\cdot10^{-6}$ [0.00195] \\
+\midrule
+\texttt{peak\_surge} & \texttt{fixed\_time} & Trip Wait (s) & 60.737 $\rightarrow$ \textbf{52.654} & $-8.083$ ($-13.31\%$) & $[-9.522, -6.644]$ & $-12.71$ ($-4.02$) & $<10^{-6}$ [0.00195] \\
+\texttt{peak\_surge} & \texttt{fixed\_time} & Trip Loss (s) & 92.629 $\rightarrow$ 91.048 & $-1.581$ ($-1.71\%$) & $[-3.703, +0.541]$ & $-1.69$ ($-0.53$) & \textbf{0.1263 NS} [0.1055] \\
+\texttt{peak\_surge} & \texttt{fixed\_time} & Trip Travel (s) & 121.957 $\rightarrow$ 120.372 & $-1.584$ ($-1.30\%$) & $[-3.707, +0.538]$ & $-1.69$ ($-0.53$) & \textbf{0.1256 NS} [0.1055] \\
+\texttt{peak\_surge} & \texttt{webster} & Trip Wait (s) & 56.426 $\rightarrow$ \textbf{52.654} & $-3.772$ ($-6.68\%$) & $[-5.738, -1.805]$ & $-4.34$ ($-1.37$) & 0.00188 [0.00195] \\
+\texttt{peak\_surge} & \texttt{webster} & Trip Loss (s) & 102.077 $\rightarrow$ \textbf{91.048} & $-11.029$ ($-10.80\%$) & $[-14.120, -7.938]$ & $-8.07$ ($-2.55$) & $2.1\cdot10^{-5}$ [0.00195] \\
+\texttt{peak\_surge} & \texttt{webster} & Trip Travel (s) & 131.401 $\rightarrow$ \textbf{120.372} & $-11.029$ ($-8.39\%$) & $[-14.119, -7.939]$ & $-8.07$ ($-2.55$) & $2.1\cdot10^{-5}$ [0.00195] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Relative to the uncalibrated \texttt{fixed\_time} baseline, \texttt{adaptive\_4agent} yields large, statistically consistent reductions across all three scenarios in trip waiting time ($-19.46\%$ balanced, $-71.23\%$ unequal, $-13.31\%$ peak surge, winning 10/10 seeds each) and full-run step queue proxy ($-19.83\%$, $-67.17\%$, and $-8.12\%$, $p \le 0.000004$). Notably, in \texttt{peak\_surge} vs.\ \texttt{fixed\_time}, trip time loss ($-1.71\%$, $p = 0.1263$) and travel time ($-1.30\%$, $p = 0.1256$) are not statistically significant (8/10 adaptive wins).
+
+Against the scenario-calibrated \texttt{webster\_fixed} baseline, a clear regime-dependent trade-off emerges:
+\begin{itemize}
+\item \textit{Non-stationary \texttt{peak\_surge}:} \texttt{adaptive\_4agent} outperforms \texttt{webster\_fixed} on all primary metrics across 10/10 seeds, cutting trip wait by 6.68\% ($p = 0.00188$), time loss by 10.80\% ($p = 0.000021$), travel time by 8.39\% ($p = 0.000021$), and step queue proxy by 5.53\% ($p = 0.00458$).
+\item \textit{Stationary \texttt{balanced}:} \texttt{adaptive\_4agent} reduces trip time loss ($-6.58\%$, $p = 0.00398$) and travel time ($-2.93\%$, $p = 0.00401$, 10/10 seeds), whereas trip waiting time ($-3.84\%$, $p = 0.0762$, 6/10 wins) and step queue proxy ($-3.87\%$, $p = 0.0840$, 6/10 wins) are not statistically significant.
+\item \textit{Stationary \texttt{unequal}:} Calibrated \texttt{webster\_fixed} (35~s NS / 15~s EW) significantly outperforms \texttt{adaptive\_4agent} in 10/10 seeds (0/10 adaptive wins), where adaptive incurs $+45.39\%$ higher trip wait ($+5.329\text{ s}$, $p = 0.000001$) and $+17.90\%$ higher travel time ($+9.133\text{ s}$, $p = 0.000002$).
+\end{itemize}
+
+\subsection{Supplementary Common-Window $[0, 3600)\text{ s}$ Robustness Analysis}
+Because \texttt{fixed\_time} required up to 4,447~s in \texttt{unequal} and 4,193~s in \texttt{peak\_surge} to drain lingering queues after the 3600~s demand horizon, full-run step averages mix active demand with post-3600~s empty-tail periods. Filtering \texttt{traffic\_eval\_step.csv} strictly to $0 \le \texttt{sim\_time\_s} < 3600$ (3,599 exact steps across all 90 runs) confirms all primary directional findings (Table~II and Fig.~\ref{fig5}). During the common active horizon, \texttt{adaptive\_4agent} improves \texttt{peak\_surge} queue proxy over \texttt{webster\_fixed} by $-6.29\%$ ($-18.687\text{ m}$, 10/10 wins, $p_{\text{Holm36}} = 0.018508$, Wilcoxon $p = 0.001953$) while raising mean speed by $+2.34\%$ ($p = 0.002644$). Fig.~\ref{fig5}~(right) exposes the per-approach waiting mechanism in \texttt{unequal}: relative to \texttt{webster\_fixed}, \texttt{adaptive\_4agent} lowers East/West waiting ($-24.00\%$ / $-16.97\%$, $p \le 0.000119$) at the cost of $+74.48\%$ North and $+68.01\%$ South waiting ($p < 0.000001$).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig5_common_window_metrics.png}
+\caption{Supplementary common-window $[0, 3600)\text{ s}$ halted-vehicle queue proxy (left) and \texttt{unequal} per-approach active waiting times (right).}
+\label{fig5}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Supplementary Common-Window $[0, 3600)\text{ s}$ Summary \& Paired Queue Comparisons ($n = 10$ Seeds)}
+\label{tab2}
+\scriptsize
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Scenario} & \textbf{Controller} & \textbf{Queue Proxy (m)} & \textbf{Speed (km/h)} & \textbf{N / S Wait (s)} & \textbf{E / W Wait (s)} & \textbf{Adapt vs \texttt{fixed} Q} & \textbf{Adapt vs \texttt{webster} Q} \\
+\midrule
+\texttt{balanced} & \texttt{fixed\_time} & $72.816 \pm 1.990$ & $25.965 \pm 0.264$ & 4.11 / 4.03 & 4.15 / 4.03 & --- & --- \\
+\texttt{balanced} & \texttt{webster} & $60.764 \pm 4.590$ & $26.969 \pm 0.679$ & 2.34 / 2.31 & 2.30 / 2.34 & --- & --- \\
+\texttt{balanced} & \texttt{adaptive} & $\mathbf{58.300 \pm 2.772}$ & $\mathbf{27.640 \pm 0.463}$ & 2.84 / 2.73 & 2.83 / 2.76 & $-19.94\%$ ($p<10^{-6}$) & $-4.06\%$ (\textbf{0.072 NS}) \\
+\midrule
+\texttt{unequal} & \texttt{fixed\_time} & $265.478 \pm 11.718$ & $12.654 \pm 0.472$ & 8.56 / 8.68 & 3.32 / 3.47 & --- & --- \\
+\texttt{unequal} & \texttt{webster} & $\mathbf{55.002 \pm 3.911}$ & $\mathbf{28.299 \pm 0.752}$ & 1.77 / 1.78 & 5.01 / 4.82 & --- & --- \\
+\texttt{unequal} & \texttt{adaptive} & $80.867 \pm 9.540$ & $24.417 \pm 1.322$ & 3.09 / 2.99 & 3.81 / 4.00 & $-69.54\%$ ($p<10^{-6}$) & $+47.03\%$ ($p=10^{-6}$) \\
+\midrule
+\texttt{peak\_surge} & \texttt{fixed\_time} & $310.902 \pm 6.839$ & $15.393 \pm 0.158$ & 7.99 / 8.12 & 4.74 / 4.62 & --- & --- \\
+\texttt{peak\_surge} & \texttt{webster} & $296.897 \pm 14.625$ & $15.872 \pm 0.295$ & 3.21 / 3.24 & 4.15 / 3.82 & --- & --- \\
+\texttt{peak\_surge} & \texttt{adaptive} & $\mathbf{278.210 \pm 10.693}$ & $\mathbf{16.243 \pm 0.170}$ & 4.48 / 4.59 & 3.60 / 3.46 & $-10.52\%$ ($p=2\cdot10^{-6}$) & $\mathbf{-6.29\%}$ ($p=0.00295$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Phase Allocation Dynamics and Time-Series Behavior}
+Fig.~\ref{fig6} explains both the non-stationary strength and stationary limitation of the heuristic controller through realized green durations (top) and the \texttt{peak\_surge} seed-101 queue profile (bottom). In \texttt{balanced}, \texttt{adaptive\_4agent} averages 22.21~s NS / 21.97~s EW (404.0 phase transitions per run), avoiding the excessive braking/acceleration penalties of Webster's rapid 40~s cycle (15~s / 15~s, 549.5 phase transitions) and lowering \texttt{tripinfo} time loss ($-6.58\%$) without sacrificing queue length. Conversely, in \texttt{unequal}, \texttt{adaptive\_4agent} responds cycle-by-cycle to modest minor-street queues and allocates 19.90~s average EW green (34.58~s / 19.90~s, 1.74:1 ratio) versus Webster's optimal 35.00~s / 15.00~s (2.33:1 ratio), under-serving the 75\% NS major arterial. During \texttt{peak\_surge} (900--2100~s), \texttt{adaptive\_4agent} expands NS and EW greens dynamically (25.13~s / 21.08~s), absorbing the 1.25~veh/s wave faster (3,808.9~s mean clearance vs.\ 3,861.7~s Webster and 4,041.9~s fixed-time) and maintaining lower queue trajectories throughout recovery.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig6_phase_greens_and_timeseries.png}
+\caption{Realized adaptive green phase distributions across scenarios (top) and 30~s rolling queue proxy trajectory for \texttt{peak\_surge} seed~101 (bottom).}
+\label{fig6}
+\end{figure}
+
+\section{Conclusion and Future Works}
+This work presented and audited an Agentic AI-driven four-agent traffic signal control architecture combining SUMO/TraCI closed-loop simulation, GLIDE dynamic phase timing, and Mosquitto MQTT synchronization for ESP32 controllers. Across 90 paired simulation runs covering 30 $(\text{scenario}, \text{seed})$ triplets with strict vehicle conservation and zero teleports, the controller delivered highly significant reductions in trip waiting time ($-19.46\%$ balanced, $-71.23\%$ unequal, $-13.31\%$ peak surge) against uncalibrated 35~s/35~s fixed-time signals. Crucially, benchmarking against scenario-calibrated Webster static splits established an essential engineering distinction: adaptive four-agent control clearly outperforms calibrated static timing during non-stationary \texttt{peak\_surge} demand ($-6.68\%$ wait, $-10.80\%$ time loss, $-8.39\%$ travel time, 10/10 seeds) and lowers \texttt{balanced} time loss ($-6.58\%$), whereas pre-calibrated Webster splits remain superior under stationary directional asymmetry (\texttt{unequal}, 0/10 adaptive wins) because cycle-by-cycle minor-street responsiveness dilutes the major arterial split.
+
+The verified contributions of this study are threefold: (1)~an auditable, policy-bounded four-agent pipeline sharing an invariant six-phase clearance sequence; (2)~a deduplicated MQTT control/ACK/watchdog software stack validated at the Mosquitto protocol level; and (3)~a reproducible paired experimental methodology combining Holm-Bonferroni, exact Wilcoxon, and $[0, 3600)\text{ s}$ common-window checks with full transparency regarding unverified internal-junction collisions (\texttt{collision.check-junctions = false}), unverified physical ESP32 hardware actuation, and halted-vehicle queue-proxy estimation.
+
+Future work will proceed in four concrete directions: (1)~bench validation on physical ESP32 hardware wired to 12-LED signal heads to measure empirical Wi-Fi/MQTT RTT and watchdog switching; (2)~explicit activation of \texttt{--collision.check-junctions true} alongside a dedicated Agent~5 safety verification layer; (3)~demand-asymmetry retention or arterial-priority memory inside Agent~3 so adaptive splits match or exceed calibrated Webster ratios under stationary imbalance; and (4)~extension to heterogeneous mixed-traffic PCU modeling, multi-intersection corridor offsets, and emergency-vehicle preemption validation.
+
+\section*{Acknowledgment}
+The authors gratefully acknowledge Ms.~P.~Abirami, Lecturer, Department of Computer Networking, PSG Polytechnic College, Coimbatore, for her continuous guidance, technical supervision, and methodological review throughout this diploma project.
+
+\begin{thebibliography}{19}
+\bibitem{bib1} M. Papageorgiou, C. Diakaki, V. Dinopoulou, A. Kotsialos, and Y. Wang, ``Review of road traffic control strategies,'' \textit{Proc. IEEE}, vol. 91, no. 12, pp. 2043--2067, Dec. 2003.
+\bibitem{bib2} F. V. Webster, ``Traffic signal settings,'' Road Research Laboratory, London, U.K., Road Research Tech. Paper No. 39, 1958.
+\bibitem{bib3} A. G. Sims and K. W. Dobinson, ``The Sydney coordinated adaptive traffic (SCAT) system philosophy and benefits,'' \textit{IEEE Trans. Veh. Technol.}, vol. 29, no. 2, pp. 130--137, May 1980.
+\bibitem{bib4} P. B. Hunt, D. I. Robertson, R. D. Bretherton, and R. I. Winton, ``SCOOT --- a traffic responsive method of coordinating signals,'' Transport and Road Research Laboratory, Crowthorne, U.K., TRRL Lab. Report LR 1014, 1981.
+\bibitem{bib5} C. K. Keong, ``The GLIDE system --- Singapore's urban traffic control system,'' \textit{Transport Reviews}, vol. 13, pp. 295--305, 1993.
+\bibitem{bib6} A. L. C. Bazzan, ``Opportunities for multiagent systems and multiagent reinforcement learning in traffic control,'' \textit{Autonomous Agents and Multi-Agent Systems}, 2009.
+\bibitem{bib7} M. Wooldridge, \textit{An Introduction to MultiAgent Systems}, 2nd ed. Chichester, U.K.: Wiley, 2009.
+\bibitem{bib8} A. Wegener, M. Pi\'orkowski, M. Raya, H. Hellbr\"uck, S. Fischer, and J.-P. Hubaux, ``TraCI: An interface for coupling road traffic and network simulators,'' in \textit{Proc. 11th Communications and Networking Simulation Symp. (CNS '08)}, pp. 155--163, 2008.
+\bibitem{bib9} P. A. L\'opez et al., ``Microscopic traffic simulation using SUMO,'' in \textit{Proc. 21st IEEE Int. Conf. Intelligent Transportation Systems (ITSC)}, pp. 2575--2582, 2018.
+\bibitem{bib10} K.-L. A. Yau, J. Qadir, H. L. Khoo, M. H. Ling, and P. Komisarczuk, ``A survey on reinforcement learning models and algorithms for traffic signal control,'' \textit{ACM Computing Surveys}, vol. 50, no. 3, art. 34, pp. 1--38, Jun. 2017.
+\bibitem{bib11} T. Chu, J. Wang, L. Codec\`a, and Z. Li, ``Multi-agent deep reinforcement learning for large-scale traffic signal control,'' \textit{IEEE Trans. Intell. Transp. Syst.}, vol. 21, no. 3, pp. 1086--1095, Mar. 2020.
+\bibitem{bib12} H. Wei, G. Zheng, V. Gayah, and Z. Li, ``Recent advances in reinforcement learning for traffic signal control: A survey of models and evaluation,'' \textit{ACM SIGKDD Explorations Newsletter}, 2021.
+\bibitem{bib13} P. Varaiya, ``Max pressure control of a network of signalized intersections,'' \textit{Transportation Research Part C: Emerging Technologies}, vol. 36, pp. 177--195, Nov. 2013.
+\bibitem{bib14} R. Zitouni, J. Petit, A. Djoudi, and L. George, ``IoT-based urban traffic-light control: Modelling, prototyping and evaluation of MQTT protocol,'' in \textit{Proc. IEEE Int. Conf. Internet of Things (iThings)}, 2019.
+\bibitem{bib15} A. Banks and R. Gupta, Eds., \textit{MQTT Version 3.1.1}, OASIS Standard, 2014.
+\bibitem{bib16} P. Koonce et al., \textit{Traffic Signal Timing Manual}, Federal Highway Administration, Washington, DC, Rep. FHWA-HOP-08-024, 2008.
+\bibitem{bib17} M. Noaeen et al., ``Reinforcement learning in urban network traffic signal control: A systematic literature review,'' \textit{Expert Systems with Applications}, vol. 199, art. 116830, 2022.
+\bibitem{bib18} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \textit{Scandinavian Journal of Statistics}, 1979.
+\bibitem{bib19} F. Wilcoxon, ``Individual comparisons by ranking methods,'' \textit{Biometrics Bulletin}, 1945.
+\end{thebibliography}
+
+\end{document}

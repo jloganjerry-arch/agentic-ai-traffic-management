@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-01T13:14:30.651216+05:30 by Eclipse SUMO duarouter 1.27.1
+<duarouterConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/duarouterConfiguration.xsd">
+
+    <input>
+        <net-file value="C:\Traffic Project\traffic-control-center\indian_traffic_simulation\networks\six_lane\indian_4way_6lane.net.xml"/>
+        <additional-files value="C:\Traffic Project\traffic-control-center\indian_traffic_simulation\vehicle_types\indian_vehicles.add.xml"/>
+        <route-files value="C:\Traffic Project\traffic-control-center\indian_traffic_simulation\routes\_trips_tmp\six_lane_normal_urban_seed42.trips.xml"/>
+    </input>
+
+    <output>
+        <output-file value="C:\Traffic Project\traffic-control-center\indian_traffic_simulation\routes\six_lane_normal_urban_seed42.rou.xml"/>
+    </output>
+
+    <time>
+        <begin value="0"/>
+        <end value="120"/>
+    </time>
+
+    <report>
+        <no-warnings value="true"/>
+        <no-step-log value="true"/>
+    </report>
+
+    <random_number>
+        <seed value="42"/>
+    </random_number>
+
+</duarouterConfiguration>
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vType id="motorcycle" length="2.00" minGap="0.90" maxSpeed="16.67" speedFactor="normc(1.05,0.12,0.75,1.35)" vClass="motorcycle" guiShape="motorcycle" width="0.75" height="1.15" color="255,140,0" latAlignment="compact" laneChangeModel="LC2013" carFollowModel="Krauss" accel="3.20" decel="4.80" emergencyDecel="7.50" sigma="0.45" tau="1.00"/>
+    <vehicle id="six_lane_normal_urban_seed42_0" type="motorcycle" depart="1.81" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_1" type="motorcycle" depart="3.73" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="auto_rickshaw" length="2.65" minGap="1.10" maxSpeed="12.50" speedFactor="normc(0.90,0.12,0.65,1.15)" vClass="taxi" guiShape="rickshaw" width="1.35" height="1.75" color="255,224,13" latAlignment="nice" laneChangeModel="LC2013" carFollowModel="Krauss" accel="2.10" decel="4.00" emergencyDecel="6.50" sigma="0.55" tau="1.10"/>
+    <vehicle id="six_lane_normal_urban_seed42_2" type="auto_rickshaw" depart="5.29" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="39.24" probability="1.00000000" edges="N_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_3" type="auto_rickshaw" depart="6.39" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.00" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_4" type="motorcycle" depart="7.72" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_5" type="motorcycle" depart="9.72" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_6" type="motorcycle" depart="11.89" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="33.63" probability="1.00000000" edges="S_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="hatchback" length="3.95" minGap="1.80" maxSpeed="16.67" speedFactor="normc(1.00,0.10,0.75,1.25)" vClass="passenger" guiShape="passenger/hatchback" width="1.72" height="1.52" color="56,140,242" laneChangeModel="LC2013" carFollowModel="Krauss" accel="2.60" decel="4.50" emergencyDecel="7.50" sigma="0.45" tau="1.10"/>
+    <vehicle id="six_lane_normal_urban_seed42_7" type="hatchback" depart="13.94" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.35" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_8" type="auto_rickshaw" depart="15.63" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.00" probability="1.00000000" edges="W_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_9" type="auto_rickshaw" depart="17.66" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.40" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="scooter" length="1.85" minGap="0.85" maxSpeed="13.89" speedFactor="normc(0.95,0.10,0.70,1.25)" vClass="moped" guiShape="moped" width="0.70" height="1.10" color="0,209,199" latAlignment="compact" laneChangeModel="LC2013" carFollowModel="Krauss" accel="2.60" decel="4.50" emergencyDecel="7.00" sigma="0.45" tau="1.00"/>
+    <vehicle id="six_lane_normal_urban_seed42_10" type="scooter" depart="19.55" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.17" probability="1.00000000" edges="N_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_11" type="scooter" depart="20.71" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.17" probability="1.00000000" edges="N_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_12" type="motorcycle" depart="22.51" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="S_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_13" type="hatchback" depart="23.89" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.00" probability="1.00000000" edges="W_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_14" type="scooter" depart="25.16" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.17" probability="1.00000000" edges="E_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_15" type="hatchback" depart="27.38" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.00" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_16" type="motorcycle" depart="29.42" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="33.63" probability="1.00000000" edges="W_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="bus" length="10.80" minGap="2.80" maxSpeed="11.11" speedFactor="normc(0.85,0.08,0.65,1.05)" vClass="bus" guiShape="bus" width="2.50" height="3.15" color="31,173,82" laneChangeModel="LC2013" carFollowModel="Krauss" accel="1.25" decel="3.20" emergencyDecel="5.50" sigma="0.40" tau="1.45"/>
+    <vehicle id="six_lane_normal_urban_seed42_17" type="bus" depart="30.86" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="44.04" probability="1.00000000" edges="N_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_18" type="scooter" depart="32.94" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.89" probability="1.00000000" edges="S_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_19" type="motorcycle" depart="35.06" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="S_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="suv" length="4.75" minGap="2.20" maxSpeed="16.67" speedFactor="normc(0.98,0.10,0.75,1.25)" vClass="passenger" guiShape="passenger/wagon" width="1.88" height="1.78" color="89,107,133" laneChangeModel="LC2013" carFollowModel="Krauss" accel="2.50" decel="4.20" emergencyDecel="7.50" sigma="0.45" tau="1.20"/>
+    <vehicle id="six_lane_normal_urban_seed42_20" type="suv" depart="36.78" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.73" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_21" type="auto_rickshaw" depart="38.32" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.40" probability="1.00000000" edges="N_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_22" type="hatchback" depart="39.49" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="35.31" probability="1.00000000" edges="N_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_23" type="scooter" depart="41.48" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.17" probability="1.00000000" edges="S_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_24" type="suv" depart="43.70" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.10" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_25" type="auto_rickshaw" depart="44.78" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.00" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_26" type="scooter" depart="46.16" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.17" probability="1.00000000" edges="E_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_27" type="motorcycle" depart="47.76" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="W_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_28" type="suv" depart="49.41" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.10" probability="1.00000000" edges="N_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_29" type="motorcycle" depart="50.82" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_30" type="auto_rickshaw" depart="52.77" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.40" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_31" type="bus" depart="53.85" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="44.04" probability="1.00000000" edges="S_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_32" type="motorcycle" depart="55.93" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="W_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_33" type="auto_rickshaw" depart="58.02" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="39.24" probability="1.00000000" edges="W_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_34" type="motorcycle" depart="59.17" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_35" type="suv" depart="60.79" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.73" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_36" type="hatchback" depart="62.35" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.00" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_37" type="hatchback" depart="63.65" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.35" probability="1.00000000" edges="S_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_38" type="motorcycle" depart="65.23" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="33.63" probability="1.00000000" edges="S_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_39" type="motorcycle" depart="66.69" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_40" type="suv" depart="67.84" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.03" probability="1.00000000" edges="E_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_41" type="hatchback" depart="69.90" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.00" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_42" type="auto_rickshaw" depart="71.22" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.40" probability="1.00000000" edges="N_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_43" type="motorcycle" depart="72.84" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="W_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_44" type="auto_rickshaw" depart="74.02" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="40.00" probability="1.00000000" edges="S_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_45" type="motorcycle" depart="75.94" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="E_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_46" type="motorcycle" depart="77.47" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="S_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_47" type="scooter" depart="78.76" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.89" probability="1.00000000" edges="S_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_48" type="suv" depart="80.12" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.73" probability="1.00000000" edges="W_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="sedan" length="4.50" minGap="2.00" maxSpeed="17.50" speedFactor="normc(1.02,0.10,0.75,1.30)" vClass="passenger" guiShape="passenger/sedan" width="1.78" height="1.48" color="209,219,235" laneChangeModel="LC2013" carFollowModel="Krauss" accel="2.80" decel="4.50" emergencyDecel="7.80" sigma="0.40" tau="1.15"/>
+    <vehicle id="six_lane_normal_urban_seed42_49" type="sedan" depart="81.83" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="35.64" probability="1.00000000" edges="N_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_50" type="motorcycle" depart="84.02" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="W_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_51" type="motorcycle" depart="85.65" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_52" type="sedan" depart="87.16" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="35.29" probability="1.00000000" edges="W_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vType id="truck" length="7.80" minGap="3.00" maxSpeed="10.56" speedFactor="normc(0.82,0.08,0.65,1.02)" vClass="truck" guiShape="truck" width="2.45" height="3.20" color="158,102,56" laneChangeModel="LC2013" carFollowModel="Krauss" accel="1.15" decel="3.00" emergencyDecel="5.20" sigma="0.45" tau="1.50"/>
+    <vehicle id="six_lane_normal_urban_seed42_53" type="truck" depart="88.76" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="47.58" probability="1.00000000" edges="S_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_54" type="scooter" depart="90.47" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.17" probability="1.00000000" edges="E_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_55" type="sedan" depart="92.66" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="35.29" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_56" type="suv" depart="93.79" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.73" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_57" type="motorcycle" depart="95.05" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="33.63" probability="1.00000000" edges="W_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_58" type="motorcycle" depart="96.81" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_59" type="hatchback" depart="98.90" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.00" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_60" type="bus" depart="100.46" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="45.00" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_61" type="scooter" depart="101.77" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="37.89" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_62" type="sedan" depart="103.61" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="35.29" probability="1.00000000" edges="S_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_63" type="truck" depart="104.77" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="47.58" probability="1.00000000" edges="S_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_64" type="bus" depart="105.92" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="45.00" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_65" type="motorcycle" depart="108.01" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="W_in E_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_66" type="truck" depart="110.05" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="47.35" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_67" type="scooter" depart="111.87" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="38.27" probability="1.00000000" edges="N_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_68" type="motorcycle" depart="113.71" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="33.63" probability="1.00000000" edges="W_in N_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_69" type="hatchback" depart="114.90" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="36.00" probability="1.00000000" edges="E_in W_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_70" type="motorcycle" depart="116.80" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.28" probability="1.00000000" edges="N_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+    <vehicle id="six_lane_normal_urban_seed42_71" type="motorcycle" depart="118.44" departLane="best" departSpeed="max">
+        <routeDistribution last="0">
+            <route cost="34.62" probability="1.00000000" edges="W_in S_out"/>
+        </routeDistribution>
+    </vehicle>
+</routes>

@@ -1,0 +1,16 @@
+{
+  "batch_tag": "pilot",
+  "scenarios": [
+    "balanced"
+  ],
+  "seeds": [
+    42,
+    43
+  ],
+  "run_ids": [
+    "pilot__balanced__seed42__fixed_time",
+    "pilot__balanced__seed42__adaptive_4agent",
+    "pilot__balanced__seed43__fixed_time",
+    "pilot__balanced__seed43__adaptive_4agent"
+  ]
+}
